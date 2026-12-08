@@ -27,6 +27,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Title
+import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.foundation.horizontalScroll
+import com.hrslauncher.data.ArtSet
+import com.hrslauncher.ui.theme.UiTemplate
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,10 +72,14 @@ import com.hrslauncher.ui.theme.u
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.focusProperties
 
-/** Steam-style shortcut properties: rename, describe, custom icon and background, Games/Media. */
+/**
+ * Steam-style shortcut properties: rename, describe, Games/Media, and pictures. Pictures can be set
+ * for every UI at once, or separately for one UI (a green icon on the Switch UI, a blue one on PS5).
+ */
 @Composable
 fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
-    val profile = vm.activeProfile(data)
+    // the saved game (not the copy with one UI's art swapped in)
+    val profile = vm.rawProfile(data)
     val game = profile?.games?.find { it.id == gameId }
     if (game == null) {
         // Only leave if we're still on top (not while animating out after Remove).
@@ -82,30 +91,53 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     val defaultName = remember(game.packageName) { InstalledApps.label(ctx, game.packageName) ?: game.name }
     var name by rememberSaveable { mutableStateOf(game.name) }
     var description by rememberSaveable { mutableStateOf(game.description) }
-    var iconPath by rememberSaveable { mutableStateOf(game.iconPath) }
-    var bgPath by rememberSaveable { mutableStateOf(game.backgroundPath) }
     var category by rememberSaveable { mutableStateOf(game.category) }
+    // "" = the shared pictures used by every UI; otherwise a UiTemplate name.
+    var target by rememberSaveable { mutableStateOf(vm.template(data.settings).name) }
+    // all pictures, shared ("" key) and per UI, edited together and saved at once
+    var sets by remember {
+        mutableStateOf(game.art + ("" to ArtSet(game.iconPath, game.backgroundPath, game.titlePath)))
+    }
+    val cur = sets[target] ?: ArtSet()
+    fun edit(change: (ArtSet) -> ArtSet) { sets = sets + (target to change(sets[target] ?: ArtSet())) }
+    val iconPath = cur.icon ?: sets[""]?.icon
+    val bgPath = cur.background ?: sets[""]?.background
+    val titlePath = cur.title ?: sets[""]?.title
     val imported = remember { mutableStateListOf<String>() }
     var confirmRemove by remember { mutableStateOf(false) }
 
-    fun pick(square: Boolean, uri: Uri) {
+    fun pick(kind: String, uri: Uri) {
         scope.launch {
-            val path = if (square) ImageStore.importSquare(ctx, uri, 512, "icon") else ImageStore.importCover(ctx, uri, "bg")
+            val path = when (kind) {
+                "icon" -> ImageStore.importSquare(ctx, uri, 512, "icon")
+                "bg" -> ImageStore.importCover(ctx, uri, "bg")
+                "title" -> ImageStore.importFit(ctx, uri, 1600, 640, "title")
+                else -> {
+                    val ext = ImageStore.extensionOf(ctx, uri)
+                    if (ext != "glb" && ext != "gltf") { vm.showToast("Pick a .glb 3D model file."); return@launch }
+                    ImageStore.importFile(ctx, uri, "model", ext, maxBytes = 80L * 1024 * 1024)
+                }
+            }
             if (path == null) {
-                vm.showToast("Couldn't use that picture.")
+                vm.showToast(if (kind == "model") "Couldn't use that model (it may be over 80 MB)." else "Couldn't use that picture.")
                 return@launch
             }
             imported += path
-            if (square) iconPath = path else bgPath = path
+            edit {
+                when (kind) {
+                    "icon" -> it.copy(icon = path)
+                    "bg" -> it.copy(background = path)
+                    "title" -> it.copy(title = path)
+                    else -> it.copy(model = path)
+                }
+            }
         }
     }
 
-    val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) pick(true, uri)
-    }
-    val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) pick(false, uri)
-    }
+    val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("icon", uri) }
+    val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("bg", uri) }
+    val titlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("title", uri) }
+    val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("model", uri) }
     val imagesOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
     fun cancel() {
@@ -114,16 +146,19 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     }
 
     fun save() {
-        imported.filter { it != iconPath && it != bgPath }.forEach(ImageStore::delete)
-        vm.updateGame(
-            game.copy(
-                name = name.trim().ifBlank { defaultName },
-                description = description.trim(),
-                iconPath = iconPath,
-                backgroundPath = bgPath,
-                category = category,
-            )
+        val shared = sets[""] ?: ArtSet()
+        val perUi = sets.filterKeys { it.isNotEmpty() }.filterValues { !it.isEmpty }
+        val updated = game.copy(
+            name = name.trim().ifBlank { defaultName },
+            description = description.trim(),
+            iconPath = shared.icon,
+            backgroundPath = shared.background,
+            titlePath = shared.title,
+            art = perUi,
+            category = category,
         )
+        (imported.toSet() - updated.files).forEach(ImageStore::delete)
+        vm.updateGame(updated)
         vm.homeTab = category
         vm.homeSelection[category] = game.id
         vm.back()
@@ -133,7 +168,9 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     // Start on Save so the on-screen keyboard doesn't cover the page on arrival.
     val saveFocus = remember { FocusRequester() }
     RequestInitialFocus(saveFocus)
-    val preview = game.copy(name = name.ifBlank { defaultName }, iconPath = iconPath, backgroundPath = bgPath)
+    val preview = game.copy(name = name.ifBlank { defaultName }, iconPath = iconPath, backgroundPath = bgPath, titlePath = titlePath)
+    val forUi = target.isNotEmpty()
+    val defaultLabel = if (forUi) "Use Shared" else "Use Default"
 
     Box(Modifier.fillMaxSize()) {
         // Live preview of the hero behind everything, dimmed.
@@ -175,7 +212,17 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                             Modifier.size(110.u).focusRing(1f, tileShape, 2.u, 6.u).clip(tileShape),
                         )
                         Spacer(Modifier.height(16.u))
-                        Text(preview.name, style = psStyle(34, FontWeight.Light, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (titlePath != null) {
+                            coil.compose.AsyncImage(
+                                model = java.io.File(titlePath),
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                alignment = Alignment.CenterStart,
+                                modifier = Modifier.height(70.u).fillMaxWidth(),
+                            )
+                        } else {
+                            Text(preview.name, style = psStyle(34, FontWeight.Light, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         if (description.isNotBlank()) {
                             Text(description, style = psStyle(18, color = Color.White.copy(alpha = 0.8f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -224,17 +271,45 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FieldLabel("Icon")
+                FieldLabel("Pictures For")
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    PsSegment("Every UI", target == "", { target = "" })
+                    UiTemplate.entries.forEach { t ->
+                        Spacer(Modifier.width(14.u))
+                        PsSegment(t.title.removeSuffix(" UI"), target == t.name, { target = t.name })
+                    }
+                }
+                Text(
+                    if (forUi) "These pictures only show in the ${UiTemplate.of(target).title}. Empty ones use the Every UI pictures."
+                    else "Used in every UI, unless a UI has its own.",
+                    style = psStyle(20, color = Ps.TextDim),
+                    modifier = Modifier.padding(top = 10.u),
+                )
+                FieldLabel("Icon" + if (cur.icon != null || (!forUi && iconPath != null)) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Image", { iconPicker.launch(imagesOnly) }, icon = Icons.Filled.Image, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
-                    PsPillButton("Use App Icon", { iconPath = null }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                    PsPillButton(if (forUi) "Use Shared" else "Use App Icon", { edit { it.copy(icon = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
-                FieldLabel("Background Art")
+                FieldLabel("Background Art" + if (cur.background != null) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Image", { bgPicker.launch(imagesOnly) }, icon = Icons.Filled.Wallpaper, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
-                    PsPillButton("Use Default", { bgPath = null }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                    PsPillButton(defaultLabel, { edit { it.copy(background = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                }
+                FieldLabel("Title Image (logo)" + if (cur.title != null) "  (custom)" else "")
+                Row {
+                    PsPillButton("Choose Image", { titlePicker.launch(imagesOnly) }, icon = Icons.Filled.Title, width = 300, height = 72, textSize = 26)
+                    Spacer(Modifier.width(18.u))
+                    PsPillButton(if (forUi) "Use Shared" else "No Title Image", { edit { it.copy(title = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                }
+                if (target == UiTemplate.SHOWCASE.name) {
+                    FieldLabel("3D Model (.glb), spins above the title" + if (cur.model != null) "  (added)" else "")
+                    Row {
+                        PsPillButton("Choose Model", { modelPicker.launch(arrayOf("*/*")) }, icon = Icons.Filled.ViewInAr, width = 300, height = 72, textSize = 26)
+                        Spacer(Modifier.width(18.u))
+                        PsPillButton("No Model", { edit { it.copy(model = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                    }
                 }
                 FieldLabel("Show In")
                 Row {

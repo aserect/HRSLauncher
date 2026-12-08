@@ -2,6 +2,7 @@ package com.hrslauncher.ui
 
 import androidx.activity.compose.BackHandler
 import com.hrslauncher.ui.vita.VitaBoot
+import com.hrslauncher.ui.components.LocalCustomBackground
 import com.hrslauncher.ui.vita.VitaHome
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -116,6 +117,7 @@ fun HrsRoot(vm: LauncherViewModel) {
             LocalHrsKeyboard provides keyboard,
             LocalPadStyle provides padStyle,
             LocalTemplate provides template,
+            LocalCustomBackground provides data.settings.backgrounds[template.name],
             LocalPalette provides palette,
             LocalContentColor provides palette.text,
         ) {
@@ -130,7 +132,7 @@ fun HrsRoot(vm: LauncherViewModel) {
                     // Keyed on the screen only: switching templates in Settings re-themes it in place.
                     targetState = vm.current,
                     transitionSpec = {
-                        if (template == UiTemplate.PS5 || template == UiTemplate.VITA) {
+                        if (template == UiTemplate.PS5 || template == UiTemplate.VITA || template == UiTemplate.SHOWCASE) {
                             (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 1.03f)) togetherWith
                                 fadeOut(tween(180))
                         } else {
@@ -147,18 +149,20 @@ fun HrsRoot(vm: LauncherViewModel) {
                     savedStates.SaveableStateProvider(stateKey) {
                     CompositionLocalProvider(LocalScreenFocus provides screenFocus) { when (screen) {
                         Screen.Boot -> when {
+                            data.settings.lockScreen.enabled -> com.hrslauncher.ui.lock.CustomLockScreen(vm, data, onContinue = vm::finishBoot)
                             ps5 -> BootScreen(onContinue = vm::finishBoot)
                             template == UiTemplate.VITA -> VitaBoot(data.settings.use24h, onContinue = vm::finishBoot)
                             else -> NintendoBoot(data.settings.use24h, onContinue = vm::finishBoot)
                         }
                         // the Vita is a PlayStation, so it uses the PlayStation user picker
-                        Screen.Profiles -> if (ps5 || template == UiTemplate.VITA) ProfileSelectScreen(vm, data) else NintendoProfileSelect(vm, data)
+                        Screen.Profiles -> if (ps5 || template == UiTemplate.VITA || template == UiTemplate.SHOWCASE) ProfileSelectScreen(vm, data) else NintendoProfileSelect(vm, data)
                         is Screen.EditProfile -> ProfileEditorScreen(vm, data, screen.profileId)
                         Screen.Home -> when (template) {
                             UiTemplate.PS5 -> HomeScreen(vm, data)
                             UiTemplate.SWITCH_INSPIRED -> SwitchInspiredHome(vm, data)
                             UiTemplate.SWITCH -> Switch2Home(vm, data)
                             UiTemplate.VITA -> VitaHome(vm, data)
+                            UiTemplate.SHOWCASE -> com.hrslauncher.ui.showcase.ShowcaseHome(vm, data)
                         }
                         is Screen.Library -> LibraryScreen(vm, data, screen.category)
                         is Screen.AddGame -> AddGameScreen(vm, data, screen.category)
@@ -166,6 +170,8 @@ fun HrsRoot(vm: LauncherViewModel) {
                         Screen.Settings -> SettingsScreen(vm, data)
                         Screen.Controller -> ControllerScreen(vm, data)
                         Screen.Search -> SearchScreen(vm, data)
+                        Screen.LockEditor -> com.hrslauncher.ui.lock.LockEditorScreen(vm, data)
+                        Screen.Lights -> com.hrslauncher.ui.settings.LightsScreen(vm, data)
                     } }
                     }
                 }

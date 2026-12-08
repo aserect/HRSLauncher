@@ -94,6 +94,8 @@ import com.hrslauncher.ui.Screen
 import com.hrslauncher.ui.components.ArtImage
 import com.hrslauncher.ui.components.ControllerHints
 import com.hrslauncher.ui.components.GameBackdrop
+import com.hrslauncher.ui.components.CustomBackground
+import com.hrslauncher.ui.components.LocalCustomBackground
 import com.hrslauncher.ui.components.HoldInput
 import com.hrslauncher.ui.components.LibraryBackground
 import com.hrslauncher.ui.components.OptionsKeys
@@ -251,7 +253,9 @@ fun HomeScreen(vm: LauncherViewModel, data: LauncherData) {
         // Hero art for the focused tile.
         Crossfade(targetState = selected.key, animationSpec = tween(450), label = "hero") { key ->
             when (val item = items.firstOrNull { it.key == key }) {
-                is RowItem.Game -> GameBackdrop(item.entry)
+                // the game's own art wins; otherwise the custom background, if one is set for this UI
+                is RowItem.Game -> LocalCustomBackground.current?.takeIf { item.entry.backgroundPath == null }
+                    ?.let { CustomBackground(it) } ?: GameBackdrop(item.entry)
                 else -> LibraryBackground()
             }
         }

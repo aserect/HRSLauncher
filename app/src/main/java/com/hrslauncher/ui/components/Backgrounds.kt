@@ -100,6 +100,7 @@ fun BokehLayer(
 /** Boot / settings backdrop: dark gradient, warm beam from the top-left, bokeh band. */
 @Composable
 fun BeamBackground(modifier: Modifier = Modifier, particles: Boolean = true) {
+    LocalCustomBackground.current?.let { return CustomBackground(it, modifier) }
     if (LocalTemplate.current != UiTemplate.PS5) return TemplateBackground(modifier)
     Box(
         modifier
@@ -135,6 +136,7 @@ fun BeamBackground(modifier: Modifier = Modifier, particles: Boolean = true) {
 /** Game / App Library backdrop: black with gold bokeh everywhere. */
 @Composable
 fun LibraryBackground(modifier: Modifier = Modifier) {
+    LocalCustomBackground.current?.let { return CustomBackground(it, modifier) }
     if (LocalTemplate.current != UiTemplate.PS5) return TemplateBackground(modifier)
     Box(modifier.fillMaxSize().background(Color.Black)) {
         BokehLayer(count = 110, bandCenter = 0.5f, bandSpread = 0.5f, seed = 11)
@@ -144,6 +146,7 @@ fun LibraryBackground(modifier: Modifier = Modifier) {
 /** The flat deep navy of the "Who's using this controller?" screen. */
 @Composable
 fun ProfileBackground(modifier: Modifier = Modifier) {
+    LocalCustomBackground.current?.let { return CustomBackground(it, modifier) }
     if (LocalTemplate.current != UiTemplate.PS5) return TemplateBackground(modifier)
     Box(
         modifier
@@ -155,7 +158,9 @@ fun ProfileBackground(modifier: Modifier = Modifier) {
 /** Plain backdrop of the Nintendo templates: a soft charcoal gradient (Inspired) or flat light grey (Switch 2). */
 @Composable
 fun TemplateBackground(modifier: Modifier = Modifier) {
+    LocalCustomBackground.current?.let { return CustomBackground(it, modifier) }
     if (LocalTemplate.current == UiTemplate.VITA) return com.hrslauncher.ui.vita.VitaWallpaper(modifier)
+    if (LocalTemplate.current == UiTemplate.SHOWCASE) return com.hrslauncher.ui.showcase.ShowcaseWallpaper(modifier)
     val palette = LocalPalette.current
     Box(
         modifier

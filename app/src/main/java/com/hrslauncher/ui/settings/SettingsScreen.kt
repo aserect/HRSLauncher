@@ -1,5 +1,15 @@
 package com.hrslauncher.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Light
+import androidx.compose.material.icons.filled.PhoneAndroid
+import com.hrslauncher.data.ImageStore
+
 import com.hrslauncher.ui.components.focusEdgeColor
 import android.content.Intent
 import android.net.Uri
@@ -125,6 +135,21 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
         }
     }
 
+    // a custom picture or video background for the UI that's in use
+    val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val ext = ImageStore.extensionOf(activity, uri)
+            val path = if (ImageStore.isVideo("x.$ext")) ImageStore.importFile(activity, uri, "uibg", ext) else ImageStore.importCover(activity, uri, "uibg")
+            if (path == null) {
+                vm.showToast("Couldn't use that file.")
+            } else {
+                ImageStore.delete(settings.backgrounds[template.name])
+                vm.updateSettings { it.copy(backgrounds = it.backgrounds + (template.name to path)) }
+                vm.showToast("Background set for the ${template.title}.")
+            }
+        }
+    }
+
     fun open(intent: Intent) {
         try {
             activity.startActivity(intent)
@@ -168,7 +193,40 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                     if (t != template) vm.setTemplate(t)
                 }
             }
+            val customBg = settings.backgrounds[template.name]
+            SettingsRow(
+                Icons.Filled.Wallpaper,
+                "Background for ${template.title}",
+                when { customBg == null -> "Default"; ImageStore.isVideo(customBg) -> "Your video"; else -> "Your picture" },
+                subtitle = "A picture, or a video that plays as a moving background. Each UI keeps its own",
+            ) {
+                bgPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            }
+            if (customBg != null) {
+                SettingsRow(Icons.Filled.Restore, "Use the Default Background", null) {
+                    ImageStore.delete(customBg)
+                    vm.updateSettings { it.copy(backgrounds = it.backgrounds - template.name) }
+                }
+            }
+            SectionTitle("Lock Screen")
+            SettingsRow(
+                Icons.Filled.Lock,
+                "Custom Lock Screen",
+                if (settings.lockScreen.enabled) "On" else "Off",
+                subtitle = "Shown when HRSLauncher opens: the time, plus widgets, pictures and text you place yourself",
+            ) {
+                vm.updateSettings { it.copy(lockScreen = it.lockScreen.copy(enabled = !it.lockScreen.enabled)) }
+            }
+            SettingsRow(Icons.Filled.Edit, "Edit Lock Screen", null, subtitle = "Add a clock, date, battery, text, pictures or your last game, and move them around") {
+                vm.navigate(Screen.LockEditor)
+            }
             SectionTitle("General")
+            SettingsRow(Icons.Filled.Light, "Joystick Lights", null, subtitle = "Stick Glow: the stick lights follow the colours on screen") {
+                vm.navigate(Screen.Lights)
+            }
+            SettingsRow(Icons.Filled.PhoneAndroid, "Android Settings", null, subtitle = "Opens the device's own settings (Wi-Fi, display, sound and more)") {
+                open(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
             SettingsRow(Icons.Filled.People, "Switch User", "${data.profiles.size} ${if (data.profiles.size == 1) "user" else "users"}") {
                 vm.switchUser()
             }

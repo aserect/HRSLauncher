@@ -1,6 +1,7 @@
 package com.hrslauncher.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Longest single play session we credit, in case the launcher never saw the game exit. */
 const val MAX_SESSION_MS = 12L * 60 * 60 * 1000
@@ -22,10 +23,71 @@ data class GameEntry(
     val lastPlayedAt: Long = 0L,
     val playTimeMs: Long = 0L,
     val launchCount: Int = 0,
+    /** Title (logo) picture shown big on the Showcase home. PNG, keeps transparency. */
+    val titlePath: String? = null,
+    /** Art for one UI only: UiTemplate name -> its own icon, background, title and 3D model. Empty slots use the ones above. */
+    val art: Map<String, ArtSet> = emptyMap(),
+    /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
+    @Transient val resolvedFor: String? = null,
 ) {
     /** PS5 order: most recently played (or newly added) first. */
     val recency: Long get() = maxOf(lastPlayedAt, addedAt)
+
+    /** This game as one UI shows it: that UI's own pictures where it has them, the shared ones otherwise. */
+    fun resolvedFor(template: String): GameEntry {
+        val a = art[template]
+        return copy(
+            iconPath = a?.icon ?: iconPath,
+            backgroundPath = a?.background ?: backgroundPath,
+            titlePath = a?.title ?: titlePath,
+            resolvedFor = template,
+        )
+    }
+
+    /** The 3D model for the Showcase UI, if one was imported. */
+    val modelPath: String? get() = art["SHOWCASE"]?.model
+
+    /** Every picture or model file this game owns, so they can be cleaned up when replaced. */
+    val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath) +
+        art.values.flatMap { listOfNotNull(it.icon, it.background, it.title, it.model) }).toSet()
 }
+
+/** One UI's own pictures for a game. */
+@Serializable
+data class ArtSet(
+    val icon: String? = null,
+    val background: String? = null,
+    val title: String? = null,
+    val model: String? = null,
+) {
+    val isEmpty: Boolean get() = icon == null && background == null && title == null && model == null
+}
+
+/** Something placed on the lock screen. x/y are the centre, as fractions of the screen; scale 1 = normal size. */
+@Serializable
+data class LockItem(
+    val id: String,
+    /** CLOCK, DATE, BATTERY, TEXT, IMAGE or RECENT (the last game played). */
+    val type: String,
+    val x: Float,
+    val y: Float,
+    val scale: Float = 1f,
+    val text: String = "",
+    val path: String? = null,
+    val color: Long = 0xFFFFFFFF,
+)
+
+@Serializable
+data class LockScreen(
+    val enabled: Boolean = false,
+    /** Picture or video behind the lock screen (null = the current UI's background). */
+    val background: String? = null,
+    val items: List<LockItem> = listOf(
+        LockItem("clock", "CLOCK", 0.5f, 0.33f, 1f),
+        LockItem("date", "DATE", 0.5f, 0.56f, 1f),
+        LockItem("battery", "BATTERY", 0.92f, 0.07f, 0.8f),
+    ),
+)
 
 @Serializable
 data class Profile(
@@ -52,7 +114,7 @@ data class LauncherSettings(
     val controllerType: String = "AUTO",
     /** Custom button assignments per controller family: family -> (PadButton name -> Android key code). */
     val buttonMaps: Map<String, Map<String, Int>> = emptyMap(),
-    /** Look of the launcher: a UiTemplate name (PS5, SWITCH_INSPIRED, SWITCH). */
+    /** Look of the launcher: a UiTemplate name (PS5, SWITCH_INSPIRED, SWITCH, VITA, SHOWCASE). */
     val uiTemplate: String = "PS5",
     /** Reopen HRSLauncher when a game started from it is closed (like a PC game launcher). */
     val returnAfterPlaying: Boolean = true,
@@ -62,6 +124,10 @@ data class LauncherSettings(
     val autoOpen: String = "STARTUP",
     /** Install updates from GitHub by themselves while HRSLauncher isn't in use. */
     val autoUpdate: Boolean = true,
+    /** Custom background per UI: UiTemplate name -> picture or video file. */
+    val backgrounds: Map<String, String> = emptyMap(),
+    /** The customizable lock screen shown when HRSLauncher opens. */
+    val lockScreen: LockScreen = LockScreen(),
 )
 
 @Serializable

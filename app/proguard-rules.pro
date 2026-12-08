@@ -8,3 +8,6 @@
 -keepclasseswithmembers class com.hrslauncher.data.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Filament (3D models) calls into Java from native code
+-keep class com.google.android.filament.** { *; }

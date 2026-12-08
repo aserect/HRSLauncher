@@ -12,6 +12,7 @@ enum class UiTemplate(val title: String, val blurb: String) {
     SWITCH_INSPIRED("Nintendo Switch Inspired UI", "Dark Switch-style home with a side menu and box-art cards."),
     SWITCH("Nintendo Switch UI", "Light Switch 2 home with square tiles, a rainbow cursor and the round icon dock."),
     VITA("PS Vita UI", "PS Vita home: glossy bubbles on the blue wallpaper, pages you scroll up and down, and LiveArea."),
+    SHOWCASE("Showcase UI", "Each game's big title logo over your wallpaper, a row of box art, and an optional spinning 3D model."),
     ;
 
     companion object {
@@ -163,11 +164,38 @@ object Palettes {
         keyFocusFg = Color(0xFF0A1F8F),
     )
 
+    /** Showcase: dark glass panels and a blue-violet cursor, like a custom handheld frontend. */
+    val SHOWCASE = HrsPalette(
+        isLight = false,
+        background = Color(0xFF0B0A12),
+        backgroundAlt = Color(0xFF221A2E),
+        panelTop = Color(0xFF2A2533),
+        panelBottom = Color(0xFF17141E),
+        tile = Color(0xFF1E1A27),
+        text = Color.White,
+        textDim = Color(0xFFBDB6CC),
+        accent = Color(0xFF8C7CFF),
+        ring = RingStyle.SOLID,
+        ringColor = Color(0xFF8C7CFF),
+        ringGap = Color.Transparent,
+        pillIdleBg = Color.Black.copy(alpha = 0.35f),
+        pillIdleFg = Color.White,
+        pillFocusBg = Color.White,
+        pillFocusFg = Color.Black,
+        pillStrongBg = Color(0xFF6D5CFF),
+        pillStrongFg = Color.White,
+        keyBg = Color(0xFF2A2533),
+        keyFg = Color.White,
+        keyFocusBg = Color.White,
+        keyFocusFg = Color.Black,
+    )
+
     fun of(template: UiTemplate) = when (template) {
         UiTemplate.PS5 -> PS5
         UiTemplate.SWITCH_INSPIRED -> SWITCH_INSPIRED
         UiTemplate.SWITCH -> SWITCH
         UiTemplate.VITA -> VITA
+        UiTemplate.SHOWCASE -> SHOWCASE
     }
 
     /** Rainbow cursor colors (ARGB), looped so the sweep has no seam. */

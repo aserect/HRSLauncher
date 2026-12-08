@@ -29,6 +29,8 @@ android {
         versionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
             ?: versionProps.getProperty("versionCode").toInt()
         versionName = versionProps.getProperty("versionName")
+        // the 3D engine is native code: keep only the phone/handheld CPU types (and the PC emulator)
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -85,4 +87,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.serialization.json)
+    // 3D models that spin above the title on the Showcase home
+    implementation(libs.filament.android)
+    implementation(libs.filament.gltfio)
 }

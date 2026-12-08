@@ -13,4 +13,6 @@ sealed interface Screen {
     data object Settings : Screen
     data object Controller : Screen
     data object Search : Screen
+    data object LockEditor : Screen
+    data object Lights : Screen
 }

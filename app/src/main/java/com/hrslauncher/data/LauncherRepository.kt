@@ -170,15 +170,13 @@ class LauncherRepository(context: Context) {
 
     fun updateGame(profileId: String, game: GameEntry) {
         val old = findGame(profileId, game.id) ?: return
-        if (old.iconPath != game.iconPath) ImageStore.delete(old.iconPath)
-        if (old.backgroundPath != game.backgroundPath) ImageStore.delete(old.backgroundPath)
+        (old.files - game.files).forEach(ImageStore::delete)
         updateProfile(profileId) { p -> p.copy(games = p.games.map { if (it.id == game.id) game else it }) }
     }
 
     fun removeGame(profileId: String, gameId: String) {
         val g = findGame(profileId, gameId) ?: return
-        ImageStore.delete(g.iconPath)
-        ImageStore.delete(g.backgroundPath)
+        g.files.forEach(ImageStore::delete)
         updateProfile(profileId) { p -> p.copy(games = p.games.filterNot { it.id == gameId }) }
     }
 

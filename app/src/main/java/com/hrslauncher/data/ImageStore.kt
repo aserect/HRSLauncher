@@ -36,6 +36,59 @@ object ImageStore {
     suspend fun importCover(context: Context, uri: Uri, prefix: String): String? =
         import(context, uri, 1920, 1080, prefix, Bitmap.CompressFormat.JPEG)
 
+    /** Title / logo picture: scaled to fit inside the box without cropping, transparency kept. */
+    suspend fun importFit(context: Context, uri: Uri, maxW: Int, maxH: Int, prefix: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val src = decode(context, uri, max(maxW, maxH)) ?: return@withContext null
+            val k = min(1f, min(maxW.toFloat() / src.width, maxH.toFloat() / src.height))
+            val out = if (k < 1f) Bitmap.createScaledBitmap(src, (src.width * k).roundToInt(), (src.height * k).roundToInt(), true) else src
+            val file = File(dir(context), "${prefix}_${UUID.randomUUID()}.png")
+            FileOutputStream(file).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            file.absolutePath
+        } catch (e: Exception) {
+            Log.e(TAG, "Couldn't import $uri", e)
+            null
+        }
+    }
+
+    /** Copies a file as-is (videos, 3D models), keeping its extension. Returns null if it's bigger than [maxBytes]. */
+    suspend fun importFile(context: Context, uri: Uri, prefix: String, ext: String, maxBytes: Long = 400L * 1024 * 1024): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val file = File(dir(context), "${prefix}_${UUID.randomUUID()}.$ext")
+                var total = 0L
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(file).use { out ->
+                        val buf = ByteArray(1 shl 16)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > maxBytes) throw IllegalStateException("too big")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                } ?: return@withContext null
+                file.absolutePath
+            } catch (e: Exception) {
+                Log.e(TAG, "Couldn't copy $uri", e)
+                runCatching { File(dir(context), "").listFiles() }
+                null
+            }
+        }
+
+    /** The file's extension, from its name or its type (e.g. "mp4", "glb"). */
+    fun extensionOf(context: Context, uri: Uri): String {
+        val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+        name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it.isNotEmpty() && it.length <= 5 }?.let { return it }
+        val mime = context.contentResolver.getType(uri) ?: return "bin"
+        return android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
+    }
+
+    fun isVideo(path: String?): Boolean = path != null && path.substringAfterLast('.').lowercase() in setOf("mp4", "webm", "mkv", "3gp", "mov", "m4v")
+
     private suspend fun import(
         context: Context,
         uri: Uri,

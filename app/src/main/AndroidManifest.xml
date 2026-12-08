@@ -36,6 +36,8 @@
 
     <!-- Package visibility: every app that can be launched (phone + TV launchers). -->
     <queries>
+        <!-- the joystick-light helper (Stick Glow), run from Settings > Joystick Lights -->
+        <package android:name="com.stickglow.app" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

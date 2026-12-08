@@ -471,7 +471,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun activeProfile(d: LauncherData = data.value): Profile? = d.profiles.find { it.id == activeProfileId }
+    /** The signed-in user, with each game showing the current UI's own art. */
+    fun activeProfile(d: LauncherData = data.value): Profile? = rawProfile(d)?.let { p ->
+        val t = d.settings.uiTemplate
+        p.copy(games = p.games.map { it.resolvedFor(t) })
+    }
+
+    /** The signed-in user exactly as saved (Customize edits this). */
+    fun rawProfile(d: LauncherData = data.value): Profile? = d.profiles.find { it.id == activeProfileId }
 
     /** Where the cursor was on each screen of the back stack, so Back returns to the element you left from. */
     private val screenFocus = mutableMapOf<Screen, Any>()
@@ -660,7 +667,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateGame(game: GameEntry) {
         val pid = activeProfileId ?: return
-        repo.updateGame(pid, game)
+        // A copy with one UI's art swapped in must not overwrite the saved shared art.
+        val toSave = if (game.resolvedFor != null) {
+            val raw = rawProfile()?.games?.find { it.id == game.id } ?: return
+            game.copy(iconPath = raw.iconPath, backgroundPath = raw.backgroundPath, titlePath = raw.titlePath, art = raw.art, resolvedFor = null)
+        } else game
+        repo.updateGame(pid, toSave)
     }
 
     fun removeGame(game: GameEntry) {
@@ -784,7 +796,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Adds a freshly installed (or already installed) APK and opens its Customize page, like Steam's shortcut properties. */
     private fun addInstalled(packageName: String, label: String, category: Category) {
-        val profile = activeProfile() ?: return
+        val profile = rawProfile() ?: return
         if (profile.games.any { it.packageName == packageName }) {
             showToast("$label is already in your library.")
             return
