@@ -521,6 +521,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         screenFocus.clear()
     }
 
+    /** Home button pressed while HRSLauncher is the device's home app: go back to the Home screen. */
+    fun onHomeButton() {
+        controlCenterOpen = false
+        if (activeProfileId != null && current != Screen.Boot && current != Screen.Profiles && current != Screen.Home) resetTo(Screen.Home)
+    }
+
+    /** True when HRSLauncher is the device's home screen. */
+    fun isHomeApp(): Boolean {
+        val i = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        return ctx.packageManager.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
+    }
+
     fun finishBoot() {
         UiSounds.start()
         // With no users yet the welcome screen comes first: Add User, or Restore Backup after a reinstall.

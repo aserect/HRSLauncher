@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Light
@@ -150,6 +152,20 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
         }
     }
 
+    val bootPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val ext = ImageStore.extensionOf(activity, uri)
+            val path = if (ImageStore.isVideo("x.$ext")) ImageStore.importFile(activity, uri, "boot", ext) else null
+            if (path == null) {
+                vm.showToast("Pick a video for the boot animation.")
+            } else {
+                ImageStore.delete(settings.bootVideo)
+                vm.updateSettings { it.copy(bootVideo = path) }
+                vm.showToast("Boot animation set. It plays the next time HRSLauncher starts.")
+            }
+        }
+    }
+
     fun open(intent: Intent) {
         try {
             activity.startActivity(intent)
@@ -208,6 +224,20 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                     vm.updateSettings { it.copy(backgrounds = it.backgrounds - template.name) }
                 }
             }
+            SettingsRow(
+                Icons.Filled.Movie,
+                "Boot Animation",
+                if (settings.bootVideo != null) "Your video" else "Default",
+                subtitle = "Pick a video from your library to play when HRSLauncher starts. Any button skips it",
+            ) {
+                bootPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+            }
+            if (settings.bootVideo != null) {
+                SettingsRow(Icons.Filled.Restore, "Use the Default Boot Animation", null) {
+                    ImageStore.delete(settings.bootVideo)
+                    vm.updateSettings { it.copy(bootVideo = null) }
+                }
+            }
             SectionTitle("Lock Screen")
             SettingsRow(
                 Icons.Filled.Lock,
@@ -221,6 +251,21 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                 vm.navigate(Screen.LockEditor)
             }
             SectionTitle("General")
+            val isHome = remember(vm.current) { vm.isHomeApp() }
+            SettingsRow(
+                Icons.Filled.Home,
+                "Use as Home Screen",
+                if (isHome) "On" else "Off",
+                subtitle = if (isHome) "HRSLauncher is your home screen. To change it back, pick another Home app here"
+                else "Make HRSLauncher the screen you see when you press Home, instead of Android's",
+            ) {
+                val roles = if (android.os.Build.VERSION.SDK_INT >= 29) activity.getSystemService(android.app.role.RoleManager::class.java) else null
+                if (roles != null && !isHome && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                    open(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                } else {
+                    open(Intent(Settings.ACTION_HOME_SETTINGS))
+                }
+            }
             SettingsRow(Icons.Filled.Light, "Joystick Lights", null, subtitle = "Stick Glow: the stick lights follow the colours on screen") {
                 vm.navigate(Screen.Lights)
             }

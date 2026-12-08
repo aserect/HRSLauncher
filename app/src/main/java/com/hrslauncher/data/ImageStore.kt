@@ -87,6 +87,18 @@ object ImageStore {
         return android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
     }
 
+    /** Copies a .ttf/.otf font into the app and checks that Android can read it. Null if it isn't a usable font. */
+    suspend fun importFont(context: Context, uri: Uri): String? {
+        val ext = extensionOf(context, uri)
+        if (ext != "ttf" && ext != "otf") return null
+        val path = importFile(context, uri, "font", ext, maxBytes = 30L * 1024 * 1024) ?: return null
+        val ok = withContext(Dispatchers.IO) {
+            try { android.graphics.Typeface.createFromFile(path) != null } catch (e: Exception) { false }
+        }
+        if (!ok) { delete(path); return null }
+        return path
+    }
+
     fun isVideo(path: String?): Boolean = path != null && path.substringAfterLast('.').lowercase() in setOf("mp4", "webm", "mkv", "3gp", "mov", "m4v")
 
     private suspend fun import(

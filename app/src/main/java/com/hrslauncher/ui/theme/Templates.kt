@@ -11,7 +11,7 @@ enum class UiTemplate(val title: String, val blurb: String) {
     PS5("PS5 UI", "The PlayStation 5 home screen, users and Game Library."),
     SWITCH_INSPIRED("Nintendo Switch Inspired UI", "Dark Switch-style home with a side menu and box-art cards."),
     SWITCH("Nintendo Switch UI", "Light Switch 2 home with square tiles, a rainbow cursor and the round icon dock."),
-    VITA("PS Vita UI", "PS Vita home: glossy bubbles on the blue wallpaper, pages you scroll up and down, and LiveArea."),
+    VITA("PS Vita UI", "PS Vita home: glossy bubbles on the blue wallpaper, pages you scroll up and down. Tap a bubble and the game opens."),
     SHOWCASE("Showcase UI", "Each game's big title logo over your wallpaper, a row of box art, and an optional spinning 3D model."),
     ;
 

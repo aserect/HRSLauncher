@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
 
     /** "Update available" notification: asks Restart Now / Restart Later. */
     private fun handleIntent(intent: Intent?) {
+        // the Home button while HRSLauncher is the home app: back to its Home screen
+        if (intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHomeButton()
         if (intent?.action == Updater.ACTION_INSTALL_UPDATE) {
             intent.action = null
             vm.showUpdatePrompt()

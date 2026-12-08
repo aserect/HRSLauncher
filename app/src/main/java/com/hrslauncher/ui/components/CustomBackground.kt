@@ -36,7 +36,14 @@ fun CustomBackground(path: String, modifier: Modifier = Modifier) {
 }
 
 /** Plays a video muted and looping, cropped to fill the view like a wallpaper. */
-class LoopingVideoView(context: android.content.Context) : TextureView(context), TextureView.SurfaceTextureListener {
+class LoopingVideoView(
+    context: android.content.Context,
+    private val loop: Boolean = true,
+    private val muted: Boolean = true,
+    /** Fit the whole video on screen (black bars) instead of cropping it to fill. */
+    private val fit: Boolean = false,
+    private val onEnd: (() -> Unit)? = null,
+) : TextureView(context), TextureView.SurfaceTextureListener {
     private var player: MediaPlayer? = null
     private var surface: Surface? = null
     private var path: String? = null
@@ -57,18 +64,20 @@ class LoopingVideoView(context: android.content.Context) : TextureView(context),
             runCatching {
                 setDataSource(p)
                 setSurface(s)
-                isLooping = true
-                setVolume(0f, 0f)
+                isLooping = loop
+                if (muted) setVolume(0f, 0f)
+                setOnCompletionListener { if (!loop) onEnd?.invoke() }
+                setOnErrorListener { _, _, _ -> onEnd?.invoke(); true }
                 setOnVideoSizeChangedListener { _, w, h -> crop(w, h) }
                 setOnPreparedListener { it.start() }
                 prepareAsync()
-            }
+            }.onFailure { onEnd?.invoke() }
         }
     }
 
     private fun crop(vw: Int, vh: Int) {
         if (vw == 0 || vh == 0 || width == 0 || height == 0) return
-        val k = maxOf(width.toFloat() / vw, height.toFloat() / vh)
+        val k = if (fit) minOf(width.toFloat() / vw, height.toFloat() / vh) else maxOf(width.toFloat() / vw, height.toFloat() / vh)
         val sx = vw * k / width
         val sy = vh * k / height
         setTransform(android.graphics.Matrix().apply { setScale(sx, sy, width / 2f, height / 2f) })

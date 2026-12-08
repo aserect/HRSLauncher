@@ -27,6 +27,8 @@ data class GameEntry(
     val titlePath: String? = null,
     /** Art for one UI only: UiTemplate name -> its own icon, background, title and 3D model. Empty slots use the ones above. */
     val art: Map<String, ArtSet> = emptyMap(),
+    /** Font file (.ttf/.otf) for the game's name when it's shown as text instead of a title picture. */
+    val titleFont: String? = null,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
     @Transient val resolvedFor: String? = null,
 ) {
@@ -48,7 +50,7 @@ data class GameEntry(
     val modelPath: String? get() = art["SHOWCASE"]?.model
 
     /** Every picture or model file this game owns, so they can be cleaned up when replaced. */
-    val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath) +
+    val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath, titleFont) +
         art.values.flatMap { listOfNotNull(it.icon, it.background, it.title, it.model) }).toSet()
 }
 
@@ -75,6 +77,8 @@ data class LockItem(
     val text: String = "",
     val path: String? = null,
     val color: Long = 0xFFFFFFFF,
+    /** Imported font file (.ttf/.otf) for this item's text; null = the normal font. */
+    val font: String? = null,
 )
 
 @Serializable
@@ -128,6 +132,8 @@ data class LauncherSettings(
     val backgrounds: Map<String, String> = emptyMap(),
     /** The customizable lock screen shown when HRSLauncher opens. */
     val lockScreen: LockScreen = LockScreen(),
+    /** Your own boot animation: a video played when HRSLauncher starts. Null = the UI's own. */
+    val bootVideo: String? = null,
 )
 
 @Serializable

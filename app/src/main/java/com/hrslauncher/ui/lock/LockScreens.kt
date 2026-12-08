@@ -127,6 +127,8 @@ private fun LockStage(lock: LockScreen, use24h: Boolean, recent: GameEntry?, sel
         lock.items.forEach { item ->
             val color = Color(item.color)
             val isSel = item.id == selected
+            val font = com.hrslauncher.ui.components.rememberCustomFont(item.font)
+            fun f(style: TextStyle) = if (font != null) style.copy(fontFamily = font) else style
             Box(
                 Modifier
                     // centre the item on its x/y; everything after this moves with it
@@ -150,14 +152,14 @@ private fun LockStage(lock: LockScreen, use24h: Boolean, recent: GameEntry?, sel
                     )
             ) {
                 when (item.type) {
-                    "CLOCK" -> Text(now.format(DateTimeFormatter.ofPattern(if (use24h) "HH:mm" else "h:mm", Locale.getDefault())), style = shadowed(psStyle(200, FontWeight.Light, color)))
-                    "DATE" -> Text(now.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())), style = shadowed(psStyle(46, FontWeight.Normal, color)))
+                    "CLOCK" -> Text(now.format(DateTimeFormatter.ofPattern(if (use24h) "HH:mm" else "h:mm", Locale.getDefault())), style = f(shadowed(psStyle(200, FontWeight.Light, color))))
+                    "DATE" -> Text(now.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())), style = f(shadowed(psStyle(46, FontWeight.Normal, color))))
                     "BATTERY" -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.BatteryFull, null, tint = color, modifier = Modifier.size(48.u))
                         Spacer(Modifier.width(8.u))
-                        Text(if (battery >= 0) "$battery%" else "--", style = shadowed(psStyle(40, FontWeight.Medium, color)))
+                        Text(if (battery >= 0) "$battery%" else "--", style = f(shadowed(psStyle(40, FontWeight.Medium, color))))
                     }
-                    "TEXT" -> Text(item.text.ifBlank { "Your text" }, style = shadowed(psStyle(56, FontWeight.SemiBold, color)), textAlign = TextAlign.Center)
+                    "TEXT" -> Text(item.text.ifBlank { "Your text" }, style = f(shadowed(psStyle(56, FontWeight.SemiBold, color))), textAlign = TextAlign.Center)
                     "IMAGE" -> if (item.path != null) {
                         AsyncImage(model = File(item.path), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(420.u))
                     }
@@ -169,12 +171,12 @@ private fun LockStage(lock: LockScreen, use24h: Boolean, recent: GameEntry?, sel
                             ArtImage(recent.packageName, recent.iconPath, Modifier.size(120.u).clip(RoundedCornerShape(16.u)))
                             Spacer(Modifier.width(20.u))
                             Column {
-                                Text("Last played", style = psStyle(24, color = color.copy(alpha = 0.75f)))
-                                Text(recent.name, style = psStyle(38, FontWeight.SemiBold, color), maxLines = 1)
+                                Text("Last played", style = f(psStyle(24, color = color.copy(alpha = 0.75f))))
+                                Text(recent.name, style = f(psStyle(38, FontWeight.SemiBold, color)), maxLines = 1)
                             }
                         }
                     } else {
-                        Text("Last played game", style = shadowed(psStyle(30, color = color)))
+                        Text("Last played game", style = f(shadowed(psStyle(30, color = color))))
                     }
                 }
             }
@@ -235,7 +237,7 @@ fun CustomLockScreen(vm: LauncherViewModel, data: LauncherData, onContinue: () -
 /**
  * Lock screen editor. Controller: L1/R1 pick an item, the D-pad moves it, Y makes it bigger, X
  * smaller, Options opens the menu (add clock, date, battery, text, picture or last game played,
- * change colour or text, delete, background). Touch: drag items, tap to pick, use the buttons.
+ * change colour, font or text, delete, background). Touch: drag items, tap to pick, use the buttons.
  * Back saves and leaves.
  */
 @Composable
@@ -284,6 +286,23 @@ fun LockEditorScreen(vm: LauncherViewModel, data: LauncherData) {
                 ImageStore.importFile(ctx, uri, "lockbg", ImageStore.extensionOf(ctx, uri))
             } else ImageStore.importCover(ctx, uri, "lockbg")
             if (p == null) vm.showToast("Couldn't use that file.") else { ImageStore.delete(lock.background); lock = lock.copy(background = p) }
+            refocus()
+        } else refocus()
+    }
+
+    // a font file for the selected item's text; the old one is removed if nothing else uses it
+    fun dropFont(path: String?, except: String) {
+        if (path != null && lock.items.none { it.id != except && it.font == path }) ImageStore.delete(path)
+    }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val target = selected
+        if (uri != null && target != null) scope.launch {
+            val p = ImageStore.importFont(ctx, uri)
+            if (p == null) vm.showToast("Pick a .ttf or .otf font file.")
+            else {
+                lock.items.find { it.id == target }?.let { dropFont(it.font, target) }
+                update(target) { it.copy(font = p) }
+            }
             refocus()
         } else refocus()
     }
@@ -366,9 +385,12 @@ fun LockEditorScreen(vm: LauncherViewModel, data: LauncherData) {
                             val i = LockColors.indexOf(sel.color)
                             update(sel.id) { it.copy(color = LockColors[(i + 1) % LockColors.size]) }
                         })
+                        if (sel.type != "IMAGE") add("Change Font…" to { menuOpen = false; fontPicker.launch(arrayOf("*/*")) })
+                        if (sel.font != null) add("Use the Normal Font" to { dropFont(sel.font, sel.id); update(sel.id) { it.copy(font = null) } })
                         if (sel.type == "TEXT") add("Change Text…" to { textValue = sel.text; textFor = sel.id; menuOpen = false })
                         add("Delete This Item" to {
                             if (sel.type == "IMAGE") ImageStore.delete(sel.path)
+                            dropFont(sel.font, sel.id)
                             lock = lock.copy(items = lock.items.filterNot { it.id == sel.id })
                             selected = lock.items.firstOrNull()?.id
                             close()

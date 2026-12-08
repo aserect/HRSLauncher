@@ -25,6 +25,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
@@ -148,11 +151,20 @@ fun HrsRoot(vm: LauncherViewModel) {
                     SideEffect { providedKeys += stateKey }
                     savedStates.SaveableStateProvider(stateKey) {
                     CompositionLocalProvider(LocalScreenFocus provides screenFocus) { when (screen) {
-                        Screen.Boot -> when {
+                        Screen.Boot -> {
+                          var videoDone by remember { mutableStateOf(false) }
+                          val bootVideo = data.settings.bootVideo?.takeIf { java.io.File(it).exists() }
+                          when {
+                            bootVideo != null && !videoDone -> com.hrslauncher.ui.boot.BootVideo(bootVideo) {
+                                videoDone = true
+                                if (!data.settings.lockScreen.enabled) vm.finishBoot()
+                            }
+                            bootVideo != null && !data.settings.lockScreen.enabled -> Box(Modifier.fillMaxSize().background(Color.Black))
                             data.settings.lockScreen.enabled -> com.hrslauncher.ui.lock.CustomLockScreen(vm, data, onContinue = vm::finishBoot)
                             ps5 -> BootScreen(onContinue = vm::finishBoot)
                             template == UiTemplate.VITA -> VitaBoot(data.settings.use24h, onContinue = vm::finishBoot)
                             else -> NintendoBoot(data.settings.use24h, onContinue = vm::finishBoot)
+                          }
                         }
                         // the Vita is a PlayStation, so it uses the PlayStation user picker
                         Screen.Profiles -> if (ps5 || template == UiTemplate.VITA || template == UiTemplate.SHOWCASE) ProfileSelectScreen(vm, data) else NintendoProfileSelect(vm, data)

@@ -71,6 +71,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -120,13 +122,11 @@ private const val TILE_W = 172
 private const val TILE_H = 212
 private const val SEL_W = 232
 private const val SEL_H = 290
-private val CursorA = Color(0xFF4FA3FF)
-private val CursorB = Color(0xFF9A6BFF)
 
 /**
  * "Showcase UI": the selected game's title logo big in the middle of your wallpaper, an optional
  * 3D model turning slowly above it, and a row of box art along the bottom with a glowing
- * corner-bracket cursor. Glass pills at the top hold shortcuts and the clock.
+ * white outline on the selected one. Small dark bars at the top hold shortcuts and the clock.
  */
 @Composable
 fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
@@ -249,7 +249,7 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 90.u, vertical = 24.u),
-                horizontalArrangement = Arrangement.spacedBy(20.u),
+                horizontalArrangement = Arrangement.spacedBy(30.u),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 keys.forEachIndexed { i, k ->
@@ -305,9 +305,15 @@ private fun TitleLogo(game: GameEntry?, key: String) {
         )
     } else {
         val text = game?.name ?: if (key == ADD) "Add a Game" else "All Games"
+        val own = com.hrslauncher.ui.components.rememberCustomFont(game?.titleFont)
         Text(
-            text.uppercase(),
-            style = psStyle(110, FontWeight.Black, Color.White).copy(shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 6f), 18f)),
+            if (own != null) text else text.uppercase(),
+            style = psStyle(120, FontWeight.Normal, Color.White).copy(
+                fontFamily = own ?: com.hrslauncher.ui.components.AntonFont,
+                letterSpacing = if (own != null) 0.sp else 2.sp,
+                lineHeight = 130.u.value.sp,
+                shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 4f), 12f),
+            ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -320,11 +326,11 @@ private fun TitleLogo(game: GameEntry?, key: String) {
 private fun GlassPill(modifier: Modifier, content: @Composable () -> Unit) {
     Row(
         modifier
-            .height(84.u)
-            .clip(RoundedCornerShape(42.u))
-            .background(Color.Black.copy(alpha = 0.38f))
-            .border(2.u, Color.White.copy(alpha = 0.22f), RoundedCornerShape(42.u))
-            .padding(horizontal = 10.u),
+            .height(72.u)
+            .clip(RoundedCornerShape(16.u))
+            .background(Color(0xCC121216))
+            .border(2.u, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.u))
+            .padding(horizontal = 8.u),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
@@ -336,17 +342,17 @@ private fun PillIcon(icon: ImageVector, requester: FocusRequester, onFocused: ()
     val ring by animateFocus(focused)
     Box(
         Modifier
-            .size(64.u)
+            .size(56.u)
             .focusRequester(requester)
             .focusProperties { down = downTo }
             .onFocusChanged { if (it.isFocused) onFocused() }
             .focusSound()
-            .focusRing(ring, CircleShape, 3.u, 8.u)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (focused) 0.3f else 0.12f))
+            .focusRing(ring, RoundedCornerShape(12.u), 3.u, 6.u)
+            .clip(RoundedCornerShape(12.u))
+            .background(Color.White.copy(alpha = if (focused) 0.22f else 0f))
             .nintendoClickable(src, onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(36.u)) }
+    ) { Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(32.u)) }
 }
 
 @Composable
@@ -356,17 +362,17 @@ private fun PillAvatar(profile: com.hrslauncher.data.Profile, requester: FocusRe
     val ring by animateFocus(focused)
     Box(
         Modifier
-            .size(64.u)
+            .size(56.u)
             .focusRequester(requester)
             .focusProperties { down = downTo }
             .onFocusChanged { if (it.isFocused) onFocused() }
             .focusSound()
-            .focusRing(ring, CircleShape, 3.u, 8.u)
+            .focusRing(ring, CircleShape, 3.u, 6.u)
             .clip(CircleShape)
-            .border(4.u, Brush.linearGradient(listOf(CursorA, CursorB)), CircleShape)
+            .border(2.u, Color.White.copy(alpha = 0.85f), CircleShape)
             .nintendoClickable(src, onClick),
         contentAlignment = Alignment.Center,
-    ) { Avatar(profile, 54.u) }
+    ) { Avatar(profile, 50.u) }
 }
 
 @Composable
@@ -374,29 +380,30 @@ private fun TextPill(label: String, icon: ImageVector, requester: FocusRequester
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val ring by animateFocus(focused)
-    val shape = RoundedCornerShape(32.u)
+    val shape = RoundedCornerShape(14.u)
     Row(
         Modifier
-            .height(64.u)
+            .height(60.u)
             .focusRequester(requester)
             .focusProperties { down = downTo }
             .onFocusChanged { if (it.isFocused) onFocused() }
             .focusSound()
             .focusRing(ring, shape, 3.u, 8.u)
             .clip(shape)
-            .background(Color.White.copy(alpha = if (focused) 0.32f else 0.16f))
-            .border(2.u, Color.White.copy(alpha = 0.25f), shape)
+            .background(if (focused) Color.White.copy(alpha = 0.92f) else Color(0xCC121216))
+            .border(2.u, Color.White.copy(alpha = 0.12f), shape)
             .nintendoClickable(src, onClick)
-            .padding(horizontal = 22.u),
+            .padding(horizontal = 20.u),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.u))
+        val fg = if (focused) Color(0xFF121216) else Color.White
+        Icon(icon, null, tint = fg, modifier = Modifier.size(28.u))
         Spacer(Modifier.width(10.u))
-        Text(label, style = psStyle(28, FontWeight.SemiBold, Color.White))
+        Text(label, style = psStyle(26, FontWeight.SemiBold, fg).copy(fontFamily = com.hrslauncher.ui.components.BarlowFont))
     }
 }
 
-/** One box-art tile. The selected one is taller, with glowing corner brackets that breathe in and out. */
+/** One box-art tile. The selected one is taller and outlined in white. */
 @Composable
 private fun BoxArt(
     game: GameEntry?,
@@ -418,8 +425,7 @@ private fun BoxArt(
     val bring = remember { BringIntoViewRequester() }
     val keep = with(LocalDensity.current) { Rect(-300.u.toPx(), 0f, (SEL_W + 300).u.toPx(), SEL_H.u.toPx()) }
     LaunchedEffect(selected, index) { if (selected) { delay(40); bring.bringIntoView(keep) } }
-    val breathe by rememberInfiniteTransition(label = "cursor").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "b")
-    val shape = RoundedCornerShape(12.u)
+    val shape = RoundedCornerShape(10.u)
     Box(
         Modifier
             .bringIntoViewRequester(bring)
@@ -437,27 +443,19 @@ private fun BoxArt(
             .drawWithContent {
                 drawContent()
                 if (!selected) return@drawWithContent
-                // corner brackets, a little outside the tile, gently pulsing
-                val pad = 12.dp.toPx() + breathe * 5.dp.toPx()
-                val len = size.minDimension * 0.24f
-                val sw = 5.dp.toPx()
-                val brush = Brush.linearGradient(listOf(CursorA, CursorB), Offset.Zero, Offset(size.width, size.height))
-                val l = -pad; val t = -pad; val r = size.width + pad; val b = size.height + pad
-                listOf(
-                    listOf(Offset(l, t + len), Offset(l, t), Offset(l + len, t)),
-                    listOf(Offset(r - len, t), Offset(r, t), Offset(r, t + len)),
-                    listOf(Offset(l, b - len), Offset(l, b), Offset(l + len, b)),
-                    listOf(Offset(r - len, b), Offset(r, b), Offset(r, b - len)),
-                ).forEach { pts ->
-                    // soft glow behind, then the crisp bracket
-                    drawLine(brush, pts[0], pts[1], sw * 3.2f, StrokeCap.Round, alpha = 0.25f)
-                    drawLine(brush, pts[1], pts[2], sw * 3.2f, StrokeCap.Round, alpha = 0.25f)
-                    drawLine(brush, pts[0], pts[1], sw, StrokeCap.Round)
-                    drawLine(brush, pts[1], pts[2], sw, StrokeCap.Round)
-                }
+                // a plain white outline a little outside the tile
+                val gap = 6.dp.toPx()
+                val sw = 3.dp.toPx()
+                drawRoundRect(
+                    Color.White,
+                    topLeft = Offset(-gap, -gap),
+                    size = androidx.compose.ui.geometry.Size(size.width + gap * 2, size.height + gap * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(sw),
+                )
             }
+            .graphicsLayer { alpha = if (selected) 1f else 0.78f }
             .clip(shape)
-            .border(2.u, Color.White.copy(alpha = if (selected) 0.6f else 0.18f), shape)
             .nintendoClickable(src, onClick, onOptions),
         contentAlignment = Alignment.Center,
     ) {
@@ -465,33 +463,23 @@ private fun BoxArt(
             ArtImage(game.packageName, game.iconPath, Modifier.fillMaxSize(), dim = !installed)
         } else {
             Column(
-                Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2B2640), Color(0xFF15121F)))),
+                Modifier.fillMaxSize().background(Color(0xE61A1A1F)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(if (special == ADD) Icons.Filled.Add else Icons.Filled.Apps, null, tint = Color.White, modifier = Modifier.size(70.u))
+                Icon(if (special == ADD) Icons.Filled.Add else Icons.Filled.Apps, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(56.u))
                 Spacer(Modifier.height(10.u))
-                Text(if (special == ADD) "Add Game" else "All Games", style = psStyle(24, FontWeight.SemiBold, Color.White))
+                Text(if (special == ADD) "Add Game" else "All Games", style = psStyle(24, FontWeight.SemiBold, Color.White).copy(fontFamily = com.hrslauncher.ui.components.BarlowFont))
             }
         }
     }
 }
 
-/** Default Showcase wallpaper (when no custom background is set): a dark scene with a warm ember glow. */
+/** Default Showcase wallpaper (when no custom background is set): plain dark, lit softly from the top. */
 @Composable
 fun ShowcaseWallpaper(modifier: Modifier = Modifier) {
-    val t by rememberInfiniteTransition(label = "embers").animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "t")
     Canvas(modifier.fillMaxSize()) {
-        drawRect(Brush.linearGradient(listOf(Color(0xFF14101C), Color(0xFF2A1420), Color(0xFF0D0B12)), Offset.Zero, Offset(size.width, size.height)))
-        drawRect(Brush.radialGradient(listOf(Color(0xAAFF7A1A), Color.Transparent), center = Offset(size.width * 0.82f, size.height * 0.7f), radius = size.width * 0.42f))
-        drawRect(Brush.radialGradient(listOf(Color(0x557A5CFF), Color.Transparent), center = Offset(size.width * 0.15f, size.height * 0.25f), radius = size.width * 0.38f))
-        // drifting embers
-        val r = java.util.Random(4)
-        repeat(46) {
-            val x0 = r.nextFloat(); val y0 = r.nextFloat(); val sp = 0.4f + r.nextFloat()
-            val y = ((y0 - t * sp) % 1f + 1f) % 1f
-            val x = x0 + 0.02f * kotlin.math.sin((t * 6.28f * sp + x0 * 10f).toDouble()).toFloat()
-            drawCircle(Color(0xFFFFA040).copy(alpha = 0.25f + 0.5f * r.nextFloat()), radius = 2f + 4f * r.nextFloat(), center = Offset(x * size.width, y * size.height))
-        }
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF26262C), Color(0xFF141417), Color(0xFF0B0B0D))))
+        drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), center = Offset(size.width * 0.5f, 0f), radius = size.width * 0.6f))
     }
 }

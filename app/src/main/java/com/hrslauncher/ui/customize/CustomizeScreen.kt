@@ -104,6 +104,8 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     val bgPath = cur.background ?: sets[""]?.background
     val titlePath = cur.title ?: sets[""]?.title
     val imported = remember { mutableStateListOf<String>() }
+    // font for the game's name when it shows as text (no title picture)
+    var titleFont by remember { mutableStateOf(game.titleFont) }
     var confirmRemove by remember { mutableStateOf(false) }
 
     fun pick(kind: String, uri: Uri) {
@@ -112,6 +114,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                 "icon" -> ImageStore.importSquare(ctx, uri, 512, "icon")
                 "bg" -> ImageStore.importCover(ctx, uri, "bg")
                 "title" -> ImageStore.importFit(ctx, uri, 1600, 640, "title")
+                "font" -> ImageStore.importFont(ctx, uri) ?: run { vm.showToast("Pick a .ttf or .otf font file."); return@launch }
                 else -> {
                     val ext = ImageStore.extensionOf(ctx, uri)
                     if (ext != "glb" && ext != "gltf") { vm.showToast("Pick a .glb 3D model file."); return@launch }
@@ -123,6 +126,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                 return@launch
             }
             imported += path
+            if (kind == "font") { titleFont = path; return@launch }
             edit {
                 when (kind) {
                     "icon" -> it.copy(icon = path)
@@ -138,6 +142,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("bg", uri) }
     val titlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("title", uri) }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("model", uri) }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("font", uri) }
     val imagesOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
     fun cancel() {
@@ -155,6 +160,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             backgroundPath = shared.background,
             titlePath = shared.title,
             art = perUi,
+            titleFont = titleFont,
             category = category,
         )
         (imported.toSet() - updated.files).forEach(ImageStore::delete)
@@ -221,7 +227,13 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                                 modifier = Modifier.height(70.u).fillMaxWidth(),
                             )
                         } else {
-                            Text(preview.name, style = psStyle(34, FontWeight.Light, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val fam = com.hrslauncher.ui.components.rememberCustomFont(titleFont)
+                            Text(
+                                preview.name,
+                                style = psStyle(34, FontWeight.Light, Color.White).let { if (fam != null) it.copy(fontFamily = fam, fontSize = it.fontSize * 1.3f) else it },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         if (description.isNotBlank()) {
                             Text(description, style = psStyle(18, color = Color.White.copy(alpha = 0.8f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -302,6 +314,12 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     PsPillButton("Choose Image", { titlePicker.launch(imagesOnly) }, icon = Icons.Filled.Title, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
                     PsPillButton(if (forUi) "Use Shared" else "No Title Image", { edit { it.copy(title = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                }
+                FieldLabel("Title Font (used when there's no title image)" + if (titleFont != null) "  (custom)" else "")
+                Row {
+                    PsPillButton("Choose Font", { fontPicker.launch(arrayOf("*/*")) }, icon = Icons.Filled.Title, width = 300, height = 72, textSize = 26)
+                    Spacer(Modifier.width(18.u))
+                    PsPillButton("Normal Font", { titleFont = null }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
                 if (target == UiTemplate.SHOWCASE.name) {
                     FieldLabel("3D Model (.glb), spins above the title" + if (cur.model != null) "  (added)" else "")

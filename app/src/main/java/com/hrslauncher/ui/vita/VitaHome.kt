@@ -5,6 +5,7 @@ package com.hrslauncher.ui.vita
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -133,8 +134,8 @@ private class VitaBubble(
 
 /**
  * "PS Vita UI" home: round, glossy bubbles in pages of ten (3, 4, 3) over the Vita's blue
- * wallpaper, scrolled up and down a page at a time. Opening a game shows its LiveArea, with a big
- * Start button, before it launches.
+ * wallpaper, scrolled up and down a page at a time. Pressing a game's bubble makes it wobble
+ * and opens the game straight away.
  */
 @Composable
 fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
@@ -150,7 +151,6 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
     val installed = remember(apps) { apps.map { it.packageName }.toSet() }
     fun isInstalled(g: GameEntry) = !vm.appsLoaded || g.packageName in installed
 
-    var liveArea by remember { mutableStateOf<GameEntry?>(null) }
 
     val system = listOf(
         VitaBubble("__lib", "Game Library", icon = Icons.Filled.Apps, colors = listOf(Color(0xFF6FB6FF), Color(0xFF1349C9))) { vm.navigate(Screen.Library(Category.GAME)) },
@@ -192,10 +192,8 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
 
     fun activate(b: VitaBubble) {
         val g = b.game
-        if (g != null) {
-            liveArea = g
-            lastFocus = b.key
-        } else b.action?.invoke()
+        lastFocus = b.key
+        if (g != null) state.play(vm, g, isInstalled(g)) else b.action?.invoke()
     }
 
     fun refocus() {
@@ -205,7 +203,7 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
         }
     }
 
-    val overlayOpen = state.menuFor != null || state.profileMenu || state.statsOpen || state.confirmRemove != null || state.launching != null || liveArea != null
+    val overlayOpen = state.menuFor != null || state.profileMenu || state.statsOpen || state.confirmRemove != null || state.launching != null
 
     BoxWithConstraints(
         Modifier
@@ -255,9 +253,7 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
                                 installed = b.game == null || isInstalled(b.game),
                                 requester = requester(b.key),
                                 onFocused = { lastFocus = b.key },
-                                onClick = {
-                                    if (lastFocus == b.key) activate(b) else { lastFocus = b.key; requester(b.key).safeRequest() }
-                                },
+                                onClick = { activate(b) },
                                 onOptions = { b.game?.let { state.menuFor = it } },
                                 onEdge = { down ->
                                     val row = rowOf(slot)
@@ -293,21 +289,6 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
 
             VitaTopBar(data.settings.use24h, games, rightPad = 230)
             NoticeBubble(profile, requester(AVATAR), onDown = { requester(pages[page].first().key).safeRequest() }) { state.profileMenu = true }
-        }
-
-        liveArea?.let { g ->
-            LiveArea(
-                game = g,
-                installed = isInstalled(g),
-                use24h = data.settings.use24h,
-                recent = games,
-                onStart = {
-                    liveArea = null
-                    state.play(vm, g, isInstalled(g))
-                },
-                onOptions = { liveArea = null; state.menuFor = g },
-                onClose = { liveArea = null; refocus() },
-            )
         }
 
         NintendoHomeOverlays(
@@ -352,6 +333,23 @@ private fun Bubble(
         delay(slot * 22L)
         pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
     }
+    // pressing a bubble makes it wobble like jelly, and the game opens straight away
+    val wob = remember { Animatable(1f) }
+    val wobScope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
+    val press: () -> Unit = {
+        if (!opening) {
+            opening = true
+            wobScope.launch {
+                wob.snapTo(0f)
+                launch { wob.animateTo(1f, tween(460, easing = LinearEasing)) }
+                delay(210)
+                onClick()
+                delay(500)
+                opening = false
+            }
+        }
+    }
     val (cx, cy) = SLOTS[slot]
     val labelW = 380
     Column(
@@ -365,6 +363,14 @@ private fun Bubble(
             Modifier
                 .size(BUBBLE.u)
                 .scale(grow * pop.value)
+                .graphicsLayer {
+                    val t = wob.value
+                    val fade = 1f - t
+                    val squish = (kotlin.math.sin(t * 3f * Math.PI.toFloat()) * fade * 0.16f)
+                    scaleX = 1f + squish
+                    scaleY = 1f - squish
+                    rotationZ = kotlin.math.sin(t * 4f * Math.PI.toFloat()) * fade * 7f
+                }
                 .focusRequester(requester)
                 .onFocusChanged { if (it.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->
@@ -380,7 +386,7 @@ private fun Bubble(
                 .focusRing(ring, CircleShape, 5.u, 18.u)
                 .shadow(14.u, CircleShape, clip = false)
                 .clip(CircleShape)
-                .nintendoClickable(src, onClick, onOptions)
+                .nintendoClickable(src, press, onOptions)
                 .vitaSphere(),
             contentAlignment = Alignment.Center,
         ) {
@@ -429,106 +435,6 @@ private fun NoticeBubble(profile: Profile, requester: FocusRequester, onDown: ()
                 .vitaSphere(),
         ) {
             Avatar(profile, 92.u, Modifier.align(Alignment.Center).offset(x = (-22).u, y = 22.u).border(3.u, Color.White, CircleShape))
-        }
-    }
-}
-
-/**
- * A game's LiveArea: its art across the screen, its bubble and name, and the big Start button.
- * Back closes it; Options opens the game's menu.
- */
-@Composable
-private fun LiveArea(
-    game: GameEntry,
-    installed: Boolean,
-    use24h: Boolean,
-    recent: List<GameEntry>,
-    onStart: () -> Unit,
-    onOptions: () -> Unit,
-    onClose: () -> Unit,
-) {
-    BackHandler(onBack = onClose)
-    val start = remember { FocusRequester() }
-    RequestInitialFocus(start)
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(320)) }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = appear.value; scaleX = 0.94f + 0.06f * appear.value; scaleY = scaleX }
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && (e.key == Key.ButtonB || e.key == Key.Escape)) { onClose(); true } else false
-            }
-    ) {
-        TemplateBackground()
-        VitaTopBar(use24h, recent, rightPad = 40)
-        Box(Modifier.width(1920.u).height(1080.u).align(Alignment.Center)) {
-            // the LiveArea card: the game's background art in a big rounded panel
-            Box(
-                Modifier
-                    .padding(start = 70.u, top = 100.u)
-                    .size(1780.u, 900.u)
-                    .shadow(24.u, RoundedCornerShape(26.u))
-                    .clip(RoundedCornerShape(26.u))
-            ) {
-                GameBackdrop(game, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Transparent, Color.Black.copy(alpha = 0.65f)))))
-            }
-            // game bubble and name, top-left
-            Box(
-                Modifier
-                    .offset(x = 120.u, y = 150.u)
-                    .size(170.u)
-                    .shadow(14.u, CircleShape)
-                    .clip(CircleShape)
-                    .vitaSphere()
-            ) { ArtImage(game.packageName, game.iconPath, Modifier.fillMaxSize(), dim = !installed) }
-            Column(Modifier.offset(x = 320.u, y = 175.u).width(1400.u)) {
-                Text(game.name, style = vitaLabel(56, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (game.description.isNotBlank()) {
-                    Spacer(Modifier.height(8.u))
-                    Text(game.description, style = vitaLabel(28, FontWeight.Normal), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            // the big Start button
-            StartGate(
-                label = if (installed) "Start" else "Remove",
-                requester = start,
-                onClick = onStart,
-                onOptions = onOptions,
-                modifier = Modifier.align(Alignment.Center).offset(y = 170.u),
-            )
-            ControllerHints(
-                listOf(Hint(PadButton.OPTIONS, "Options"), Hint(PadButton.BACK, "Back"), Hint(PadButton.CONFIRM, "Start")),
-                Modifier.align(Alignment.BottomEnd).padding(end = 110.u, bottom = 110.u),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StartGate(label: String, requester: FocusRequester, onClick: () -> Unit, onOptions: () -> Unit, modifier: Modifier) {
-    val src = remember { MutableInteractionSource() }
-    val focused by src.collectIsFocusedAsState()
-    val ring by animateFocus(focused)
-    val shape = RoundedCornerShape(34.u)
-    Box(
-        modifier
-            .size(520.u, 170.u)
-            .focusRequester(requester)
-            .onKeysDown(OptionsKeys) { onOptions() }
-            .focusRing(ring, shape, 5.u, 22.u)
-            .shadow(18.u, shape)
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.96f), Color(0xFFDDE8F7))))
-            .border(3.u, Color.White, shape)
-            .nintendoClickable(src, onClick, onOptions),
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.PlayArrow, null, tint = VitaBlue, modifier = Modifier.size(64.u))
-            Spacer(Modifier.width(10.u))
-            Text(label, style = com.hrslauncher.ui.components.psStyle(58, FontWeight.Bold, Color(0xFF1B2A4A)))
         }
     }
 }
