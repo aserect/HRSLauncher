@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         hideSystemBars()
+        // Don't let Android show an old screenshot of the launcher while it reopens: if it was taken
+        // halfway through a screen change, two screens show on top of each other until it redraws.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
