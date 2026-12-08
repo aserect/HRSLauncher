@@ -216,6 +216,7 @@ class LauncherRepository(context: Context) {
         val guess = if (s.startedAt < GameSession.bootTime()) 0L else now - s.startedAt
         val elapsed = (playedMs ?: guess).coerceIn(0L, MAX_SESSION_MS)
         update { d ->
+            val name = d.profiles.find { it.id == s.profileId }?.games?.find { it.id == s.gameId }?.name
             d.copy(
                 session = null,
                 profiles = d.profiles.map { p ->
@@ -223,6 +224,8 @@ class LauncherRepository(context: Context) {
                         if (g.id == s.gameId) g.copy(playTimeMs = g.playTimeMs + elapsed, lastPlayedAt = now) else g
                     })
                 },
+                activity = if (name == null || elapsed < 30_000) d.activity
+                else (d.activity + PlayRecord(s.profileId, s.gameId, name, s.startedAt, elapsed)).takeLast(500),
             )
         }
         return s.gameId

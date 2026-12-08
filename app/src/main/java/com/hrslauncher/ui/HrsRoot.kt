@@ -189,6 +189,7 @@ fun HrsRoot(vm: LauncherViewModel) {
                         Screen.Controller -> ControllerScreen(vm, data)
                         Screen.Search -> SearchScreen(vm, data)
                         Screen.LockEditor -> com.hrslauncher.ui.lock.LockEditorScreen(vm, data)
+                        Screen.Online -> com.hrslauncher.ui.settings.OnlineScreen(vm, data)
                         Screen.Lights -> com.hrslauncher.ui.settings.LightsScreen(vm, data)
                     } }
                     }

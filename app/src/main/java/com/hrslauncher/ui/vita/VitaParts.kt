@@ -28,6 +28,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -112,19 +114,18 @@ internal fun Modifier.vitaGloss(): Modifier = drawWithContent {
     drawCircle(Color.White.copy(alpha = 0.55f), radius = w / 2 - 1.5f, style = Stroke(3f))
 }
 
-/** The Vita's top bar: signal on the left, small round icons in the middle, clock and battery on the right. */
+/** The Vita's top row (no bar behind it): signal on the left, small round icons in the middle, clock and battery on the right. */
 @Composable
 internal fun VitaTopBar(use24h: Boolean, recent: List<GameEntry>, rightPad: Int, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
             .height(64.u)
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.78f))))
     ) {
         // signal bars
         Row(Modifier.align(Alignment.CenterStart).padding(start = 30.u), verticalAlignment = Alignment.Bottom) {
             listOf(10, 16, 22, 28).forEach { hgt ->
-                Box(Modifier.width(7.u).height(hgt.u).background(Color.White))
+                Box(Modifier.width(7.u).height(hgt.u).shadow(3.u, RectangleShape).background(Color.White))
                 Spacer(Modifier.width(5.u))
             }
         }

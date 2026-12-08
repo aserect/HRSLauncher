@@ -22,6 +22,8 @@ import com.hrslauncher.data.ApkMeta
 import com.hrslauncher.data.AppInfo
 import com.hrslauncher.data.Category
 import com.hrslauncher.data.GameEntry
+import com.hrslauncher.data.Online
+import com.hrslauncher.data.OnlineAccount
 import com.hrslauncher.data.GameSession
 import com.hrslauncher.data.InstallEvent
 import com.hrslauncher.data.InstalledApps
@@ -425,7 +427,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun applyRestore(backup: LauncherData) {
-        repo.replaceAll(backup)
+        // stay signed in to HRS Online across a restore
+        val account = data.value.settings.account
+        repo.replaceAll(backup.copy(settings = backup.settings.copy(account = backup.settings.account ?: account)))
         activeProfileId = null
         switchedFrom = null
         homeSelection.clear()
@@ -442,6 +446,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onBackground(changingConfigurations: Boolean) {
         if (changingConfigurations) return
+        heartbeat?.cancel()
         val library = data.value
         viewModelScope.launch(Dispatchers.IO) { LibraryBackups.exportIfChanged(ctx, library) }
         val ready = (Updater.state.value as? UpdateState.Ready)?.info ?: return
@@ -607,11 +612,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 val played = withContext(Dispatchers.IO) { GameSession.foregroundMs(ctx, session) }
                 if (repo.data.value.session != session) return@launch
                 val gameId = repo.finishSession(played) ?: return@launch
+                val record = repo.data.value.activity.lastOrNull()?.takeIf { it.gameId == gameId && it.startedAt == session.startedAt }
+                val game = repo.data.value.profiles.find { it.id == session.profileId }?.games?.find { it.id == gameId }
+                onlineDo { acct ->
+                    if (game != null) Online.recordPlay(acct, game, record?.ms ?: 0, session.startedAt)
+                    Online.setPlaying(acct, null)
+                }
                 activeProfile()?.games?.find { it.id == gameId }?.let { homeSelection[it.category] = it.id }
             }
         }
         refreshSystemState()
         syncAutoOpen()
+        startHeartbeat()
         Updater.consumeJustUpdated(ctx)?.let { showToast("HRSLauncher was updated to version $it.") }
         // An update downloaded before HRSLauncher was last closed is offered again right away;
         // and it looks for new ones now and then.
@@ -675,6 +687,81 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val ids = repo.addGames(pid, apps.map { it.packageName to it.label }, category)
         ids.firstOrNull()?.let { homeSelection[category] = it }
         return ids
+    }
+
+    /**
+     * "Close Game": stops the game or app if it's running in the background (it starts fresh next
+     * time). Android only lets launchers stop apps that aren't on screen, which is the case here.
+     */
+    fun closeGame(game: GameEntry) {
+        val am = ctx.getSystemService(android.app.ActivityManager::class.java)
+        runCatching { am.killBackgroundProcesses(game.packageName) }
+        // if HRSLauncher was timing it, that play session ends now
+        if (data.value.session?.gameId == game.id) onForeground()
+        showToast("Closed ${game.name}.")
+    }
+
+    // ---- HRS Online ----
+
+    private var heartbeat: kotlinx.coroutines.Job? = null
+
+    /** Runs [block] with the linked account in the background; problems (like no internet) are ignored. */
+    private fun onlineDo(block: suspend (OnlineAccount) -> Unit) {
+        val acct = data.value.settings.account ?: return
+        viewModelScope.launch { runCatching { block(acct) } }
+    }
+
+    /** While HRSLauncher is open, tells friends you're online every 2 minutes. */
+    private fun startHeartbeat() {
+        heartbeat?.cancel()
+        if (data.value.settings.account == null) return
+        heartbeat = viewModelScope.launch {
+            while (true) {
+                data.value.settings.account?.let { acct -> runCatching { if (data.value.session == null) Online.setPlaying(acct, null) else Online.ping(acct) } }
+                kotlinx.coroutines.delay(120_000)
+            }
+        }
+    }
+
+    /** Links this launcher to an HRS Online account, then uploads your games and hours. */
+    fun linkAccount(acct: OnlineAccount) {
+        updateSettings { it.copy(account = acct) }
+        showToast("Linked to HRS Online as ${acct.username}.")
+        syncOnline()
+        startHeartbeat()
+    }
+
+    fun unlinkAccount() {
+        data.value.settings.account?.let { acct -> viewModelScope.launch { runCatching { Online.setPlaying(acct, null) } } }
+        heartbeat?.cancel()
+        Online.forget()
+        updateSettings { it.copy(account = null) }
+        showToast("HRS Online account unlinked.")
+    }
+
+    /** Uploads every user's games and hours, and takes back any "hidden" choices made on the website. */
+    fun syncOnline() {
+        val acct = data.value.settings.account ?: return
+        val profile = rawProfile() ?: data.value.profiles.firstOrNull() ?: return
+        viewModelScope.launch {
+            runCatching {
+                val hidden = Online.syncGames(acct, profile.games)
+                profile.games.filter { (it.id in hidden) != it.hiddenOnline }.forEach { g ->
+                    repo.updateGame(profile.id, g.copy(hiddenOnline = g.id in hidden))
+                }
+            }
+        }
+    }
+
+    /** Sends a game's hidden/shown choice to HRS Online (after it was saved here). */
+    fun pushHiddenOnline(game: GameEntry) = onlineDo { Online.setHidden(it, game, game.hiddenOnline) }
+
+    /** Hides a game from friends (or shows it again). */
+    fun setHiddenOnline(game: GameEntry, hidden: Boolean) {
+        val pid = activeProfileId ?: return
+        val raw = rawProfile()?.games?.find { it.id == game.id } ?: return
+        repo.updateGame(pid, raw.copy(hiddenOnline = hidden))
+        onlineDo { Online.setHidden(it, raw.copy(hiddenOnline = hidden), hidden) }
     }
 
     /** Emulators on this device that HRSLauncher can start games in. */
@@ -755,6 +842,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val launchedAt = System.currentTimeMillis()
         repo.startSession(pid, game.id)
+        onlineDo { Online.setPlaying(it, game) }
         refreshSystemState()
         if (data.value.settings.returnAfterPlaying && returnReady) {
             SessionWatcherService.start(ctx, game.packageName, game.name, launchedAt)

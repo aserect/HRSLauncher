@@ -29,6 +29,8 @@ data class GameEntry(
     val art: Map<String, ArtSet> = emptyMap(),
     /** Set for a game that runs in an emulator: which emulator, the game file, and how to start it. */
     val rom: RomInfo? = null,
+    /** Hidden from friends on HRS Online (not in your games, activity or "now playing"). */
+    val hiddenOnline: Boolean = false,
     /** Font file (.ttf/.otf) for the game's name when it's shown as text instead of a title picture. */
     val titleFont: String? = null,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
@@ -168,6 +170,8 @@ data class LauncherSettings(
     val backgrounds: Map<String, String> = emptyMap(),
     /** The customizable lock screen shown when HRSLauncher opens. */
     val lockScreen: LockScreen = LockScreen(),
+    /** The HRS Online account this launcher is linked to (null = not linked, fully offline). */
+    val account: OnlineAccount? = null,
     /** Your own boot animation: a video played when HRSLauncher starts. Null = the UI's own. */
     val bootVideo: String? = null,
 )
@@ -178,4 +182,10 @@ data class LauncherData(
     val lastProfileId: String? = null,
     val session: ActiveSession? = null,
     val settings: LauncherSettings = LauncherSettings(),
+    /** Play history for the Activity Log, newest last (kept to the last 500 sessions). */
+    val activity: List<PlayRecord> = emptyList(),
 )
+
+/** One play session: which game, when it started and how long it lasted. */
+@Serializable
+data class PlayRecord(val profileId: String, val gameId: String, val name: String, val startedAt: Long, val ms: Long)

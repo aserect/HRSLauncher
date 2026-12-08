@@ -196,6 +196,14 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                         onRight = { filter = if (filter == AppFilter.ALL) AppFilter.GAMES else AppFilter.ALL },
                     )
                 }
+                item(key = "__emulator") {
+                    LibraryTile(
+                        name = "Add Emulator Game",
+                        onClick = { emulators = vm.installedEmulators() },
+                    ) {
+                        SpecialArt(Icons.Filled.SportsEsports, "Emulator")
+                    }
+                }
                 item(key = "__browse") {
                     LibraryTile(
                         name = "Browse APK…",
@@ -205,14 +213,6 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                         },
                     ) {
                         SpecialArt(Icons.Filled.FolderOpen, "APK")
-                    }
-                }
-                item(key = "__emulator") {
-                    LibraryTile(
-                        name = "Emulator Game…",
-                        onClick = { emulators = vm.installedEmulators() },
-                    ) {
-                        SpecialArt(Icons.Filled.SportsEsports, "Emulator")
                     }
                 }
                 if (!vm.appsLoaded) {

@@ -228,6 +228,8 @@ fun PsTextField(
     onDone: () -> Unit = {},
     leading: ImageVector? = null,
     autoOpen: Boolean = false,
+    /** Shows dots instead of the text (passwords). */
+    secret: Boolean = false,
 ) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
@@ -292,7 +294,7 @@ fun PsTextField(
                 Text(placeholder, style = psStyle(30, color = Ps.TextDim), maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
                 Text(
-                    value,
+                    if (secret) "•".repeat(value.length) else value,
                     style = psStyle(30),
                     maxLines = if (singleLine) 1 else 3,
                     overflow = TextOverflow.Ellipsis,

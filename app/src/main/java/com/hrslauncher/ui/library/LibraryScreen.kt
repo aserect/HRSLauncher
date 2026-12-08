@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Text
@@ -247,6 +248,10 @@ fun LibraryScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                         moveCursorOffGame()
                         close()
                         vm.moveGame(g)
+                    },
+                    PsMenuItem("Close Game", Icons.Filled.Close) {
+                        close()
+                        vm.closeGame(g)
                     },
                     PsMenuItem("App Info", Icons.Filled.Info) {
                         close()

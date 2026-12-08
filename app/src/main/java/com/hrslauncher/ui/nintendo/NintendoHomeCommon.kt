@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -96,6 +97,10 @@ fun NintendoHomeOverlays(
                     state.menuFor = null
                     onGameLeaving(game)
                     vm.moveGame(game)
+                },
+                PsMenuItem("Close Game", Icons.Filled.Close) {
+                    close()
+                    vm.closeGame(game)
                 },
                 PsMenuItem("App Info", Icons.Filled.Info) {
                     close()

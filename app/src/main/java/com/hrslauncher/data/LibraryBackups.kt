@@ -61,7 +61,8 @@ object LibraryBackups {
 
     fun decode(text: String): LauncherData? = runCatching { lenient.decodeFromString<LauncherData>(text) }.getOrNull()
 
-    private fun encode(data: LauncherData) = lenient.encodeToString(LauncherData.serializer(), data)
+    // the HRS Online sign-in never goes into a backup file
+    private fun encode(data: LauncherData) = lenient.encodeToString(LauncherData.serializer(), data.copy(settings = data.settings.copy(account = null)))
 
     // ---- Snapshots in HRSLauncher's storage ----
 

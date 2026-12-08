@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.SportsEsports
@@ -278,6 +279,12 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                     open(Intent(Settings.ACTION_HOME_SETTINGS))
                 }
             }
+            SettingsRow(
+                Icons.Filled.Public,
+                "HRS Online",
+                settings.account?.username ?: "Not linked",
+                subtitle = "Friends, what they're playing, messages, community chats and your Activity Log",
+            ) { vm.navigate(Screen.Online) }
             SettingsRow(Icons.Filled.Light, "Joystick Lights", null, subtitle = "Stick Glow: the stick lights follow the colours on screen") {
                 vm.navigate(Screen.Lights)
             }

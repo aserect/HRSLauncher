@@ -106,6 +106,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     val imported = remember { mutableStateListOf<String>() }
     // font for the game's name when it shows as text (no title picture)
     var titleFont by remember { mutableStateOf(game.titleFont) }
+    var hiddenOnline by remember { mutableStateOf(game.hiddenOnline) }
     var confirmRemove by remember { mutableStateOf(false) }
 
     fun pick(kind: String, uri: Uri) {
@@ -161,10 +162,12 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             titlePath = shared.title,
             art = perUi,
             titleFont = titleFont,
+            hiddenOnline = hiddenOnline,
             category = category,
         )
         (imported.toSet() - updated.files).forEach(ImageStore::delete)
         vm.updateGame(updated)
+        if (updated.hiddenOnline != game.hiddenOnline) vm.pushHiddenOnline(updated)
         vm.homeTab = category
         vm.homeSelection[category] = game.id
         vm.back()
@@ -328,6 +331,12 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                         Spacer(Modifier.width(18.u))
                         PsPillButton("No Model", { edit { it.copy(model = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                     }
+                }
+                FieldLabel("On My HRS Online Profile")
+                Row {
+                    PsSegment("Show to Friends", !hiddenOnline, { hiddenOnline = false })
+                    Spacer(Modifier.width(18.u))
+                    PsSegment("Hide", hiddenOnline, { hiddenOnline = true })
                 }
                 FieldLabel("Show In")
                 Row {
