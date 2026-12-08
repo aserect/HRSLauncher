@@ -677,6 +677,44 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         return ids
     }
 
+    /** Emulators on this device that HRSLauncher can start games in. */
+    fun installedEmulators(): List<com.hrslauncher.data.InstalledEmulator> = com.hrslauncher.data.Emulators.installed(ctx)
+
+    /** Adds picked game files as games that open in [emu]. Returns the new ids. */
+    fun addEmulatorGames(emu: com.hrslauncher.data.InstalledEmulator, uris: List<Uri>, category: Category): List<String> {
+        val pid = activeProfileId ?: return emptyList()
+        val now = System.currentTimeMillis()
+        val entries = uris.mapIndexed { i, uri ->
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            } catch (e: Exception) {
+                try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e2: Exception) { }
+            }
+            val fileName = ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Game"
+            GameEntry(
+                id = java.util.UUID.randomUUID().toString(),
+                packageName = emu.packageName,
+                name = com.hrslauncher.data.Emulators.cleanName(fileName),
+                category = category,
+                addedAt = now - i,
+                rom = com.hrslauncher.data.RomInfo(
+                    emulator = emu.profile.id,
+                    emulatorLabel = emu.profile.label,
+                    activity = emu.activity,
+                    uri = uri.toString(),
+                    path = com.hrslauncher.data.Emulators.pathOf(uri),
+                    fileName = fileName,
+                    command = emu.profile.command,
+                ),
+            )
+        }
+        val ids = repo.addEntries(pid, entries)
+        ids.firstOrNull()?.let { homeSelection[category] = it }
+        return ids
+    }
+
     fun updateGame(game: GameEntry) {
         val pid = activeProfileId ?: return
         // A copy with one UI's art swapped in must not overwrite the saved shared art.
@@ -706,9 +744,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun launch(activity: Activity, game: GameEntry): Boolean {
         val pid = activeProfileId ?: return false
-        val intent = InstalledApps.launchIntent(ctx, game.packageName)
+        val rom = game.rom
+        val intent = if (rom != null) {
+            try { ctx.packageManager.getPackageInfo(game.packageName, 0); com.hrslauncher.data.Emulators.intentFor(ctx, game.packageName, rom) } catch (e: Exception) { null }
+        } else InstalledApps.launchIntent(ctx, game.packageName)
         if (intent == null) {
-            showToast("${game.name} isn't installed on this device.")
+            showToast(if (rom != null) "${rom.emulatorLabel} isn't installed on this device." else "${game.name} isn't installed on this device.")
             return false
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -809,7 +850,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Adds a freshly installed (or already installed) APK and opens its Customize page, like Steam's shortcut properties. */
     private fun addInstalled(packageName: String, label: String, category: Category) {
         val profile = rawProfile() ?: return
-        if (profile.games.any { it.packageName == packageName }) {
+        if (profile.games.any { it.packageName == packageName && it.rom == null }) {
             showToast("$label is already in your library.")
             return
         }

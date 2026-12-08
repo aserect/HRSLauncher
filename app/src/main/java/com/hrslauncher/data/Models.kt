@@ -27,6 +27,8 @@ data class GameEntry(
     val titlePath: String? = null,
     /** Art for one UI only: UiTemplate name -> its own icon, background, title and 3D model. Empty slots use the ones above. */
     val art: Map<String, ArtSet> = emptyMap(),
+    /** Set for a game that runs in an emulator: which emulator, the game file, and how to start it. */
+    val rom: RomInfo? = null,
     /** Font file (.ttf/.otf) for the game's name when it's shown as text instead of a title picture. */
     val titleFont: String? = null,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
@@ -53,6 +55,30 @@ data class GameEntry(
     val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath, titleFont) +
         art.values.flatMap { listOfNotNull(it.icon, it.background, it.title, it.model) }).toSet()
 }
+
+/** How an emulator is told to start a game (from ES-DE's launch rules). */
+@Serializable
+data class EmuCommand(
+    val action: String? = null,
+    val data: String? = null,
+    val category: String? = null,
+    val mime: String? = null,
+    /** [type, key, value]: type is "str", "bool" or "int". */
+    val extras: List<List<String>> = emptyList(),
+    val flags: List<String> = emptyList(),
+)
+
+/** A game file played in an emulator. [uri] is the picked file (content://), [path] its file path if known. */
+@Serializable
+data class RomInfo(
+    val emulator: String,
+    val emulatorLabel: String,
+    val activity: String,
+    val uri: String,
+    val path: String? = null,
+    val fileName: String = "",
+    val command: EmuCommand = EmuCommand(),
+)
 
 /** One UI's own pictures for a game. */
 @Serializable
@@ -91,7 +117,17 @@ data class LockScreen(
         LockItem("date", "DATE", 0.5f, 0.56f, 1f),
         LockItem("battery", "BATTERY", 0.92f, 0.07f, 0.8f),
     ),
-)
+    /** "NONE", "PIN" (numpad code) or "COMBO" (button combo). */
+    val passType: String = "NONE",
+    /** SHA-256 of the code; the code itself is never saved. */
+    val passHash: String? = null,
+    /** How many digits or presses the code has. */
+    val passLength: Int = 0,
+) {
+    /** Shown when HRSLauncher starts: turned on, or a passcode is set. */
+    val active: Boolean get() = enabled || hasPasscode
+    val hasPasscode: Boolean get() = passType != "NONE" && passHash != null
+}
 
 @Serializable
 data class Profile(

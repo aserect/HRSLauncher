@@ -150,7 +150,7 @@ class LauncherRepository(context: Context) {
         val ids = mutableListOf<String>()
         val now = System.currentTimeMillis()
         updateProfile(profileId) { p ->
-            val existing = p.games.map { it.packageName }.toSet()
+            val existing = p.games.filter { it.rom == null }.map { it.packageName }.toSet()
             val added = apps.filter { it.first !in existing }
                 .distinctBy { it.first }
                 .mapIndexed { i, (pkg, label) ->
@@ -166,6 +166,12 @@ class LauncherRepository(context: Context) {
             p.copy(games = p.games + added)
         }
         return ids
+    }
+
+    /** Adds ready-made entries (emulator games). Returns their ids. */
+    fun addEntries(profileId: String, entries: List<GameEntry>): List<String> {
+        updateProfile(profileId) { p -> p.copy(games = p.games + entries) }
+        return entries.map { it.id }
     }
 
     fun updateGame(profileId: String, game: GameEntry) {

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -84,7 +85,8 @@ private enum class AppFilter(val label: String) { ALL("All Apps"), GAMES("Games 
 /**
  * "Add a Non-Steam Game", PS5 style: the Game Library grid of every installed app.
  * ✕ toggles a check on as many apps as you like, then Add Selected adds them all.
- * Browse APK… installs an APK file from storage and adds it.
+ * Browse APK… installs an APK file from storage and adds it. Emulator Game… adds game files that
+ * open straight in an emulator (Eden, DuckStation, PPSSPP and more).
  */
 @Composable
 fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category) {
@@ -92,7 +94,7 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
     val apps by vm.apps.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
     val shown = remember(apps, filter) { apps.filter { filter == AppFilter.ALL || it.isGame } }
-    val existing = remember(profile.games) { profile.games.map { it.packageName }.toSet() }
+    val existing = remember(profile.games) { profile.games.filter { it.rom == null }.map { it.packageName }.toSet() }
     // Survives Search or Settings opened from the top bar, so a selection in progress isn't lost.
     val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
         mutableStateListOf<String>()
@@ -103,6 +105,20 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
         if (uri != null) vm.onApkPicked(uri, category)
     }
     LaunchedEffect(Unit) { vm.refreshApps() }
+
+    // Emulator games: pick the emulator, then the game file(s)
+    var emulators by remember { mutableStateOf<List<com.hrslauncher.data.InstalledEmulator>?>(null) }
+    var chosenEmu by remember { mutableStateOf<com.hrslauncher.data.InstalledEmulator?>(null) }
+    val romPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val emu = chosenEmu
+        if (emu != null && uris.isNotEmpty()) {
+            val ids = vm.addEmulatorGames(emu, uris, category)
+            when {
+                ids.size == 1 -> vm.replaceTop(Screen.Customize(ids.first()))
+                ids.isNotEmpty() -> { vm.showToast("Added ${ids.size} ${emu.profile.label} games to your library."); vm.back() }
+            }
+        }
+    }
     val browseFocus = remember { FocusRequester() }
     // Back from Search or Settings opened from the top bar returns to where the cursor was.
     val memory = rememberFocusMemory()
@@ -191,6 +207,14 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                         SpecialArt(Icons.Filled.FolderOpen, "APK")
                     }
                 }
+                item(key = "__emulator") {
+                    LibraryTile(
+                        name = "Emulator Game…",
+                        onClick = { emulators = vm.installedEmulators() },
+                    ) {
+                        SpecialArt(Icons.Filled.SportsEsports, "Emulator")
+                    }
+                }
                 if (!vm.appsLoaded) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(40.u), contentAlignment = Alignment.Center) {
@@ -248,6 +272,22 @@ fun AddGameScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                 strong = true,
                 icon = Icons.Filled.Add,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 69.u, bottom = 100.u),
+            )
+        }
+        emulators?.let { list ->
+            com.hrslauncher.ui.components.PsMenu(
+                title = if (list.isEmpty()) "No supported emulators found. Install one (like Eden, DuckStation, PPSSPP, NetherSX2, Dolphin, Azahar or melonDS) first." else "Which emulator plays it?",
+                items = list.map { emu ->
+                    com.hrslauncher.ui.components.PsMenuItem(emu.profile.label, Icons.Filled.SportsEsports, trailing = emu.profile.systems.firstOrNull()) {
+                        emulators = null
+                        chosenEmu = emu
+                        vm.showToast("Pick the ${emu.profile.label} game file(s).")
+                        romPicker.launch(arrayOf("*/*"))
+                    }
+                },
+                onDismiss = { emulators = null },
+                alignment = Alignment.Center,
+                width = 900,
             )
         }
         ControllerHints(

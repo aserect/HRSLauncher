@@ -1,0 +1,3179 @@
+[
+{
+"id": "2600-EMU",
+"label": "2600.emu",
+"components": [
+"com.explusalpha.A2600Emu/com.imagine.BaseActivity"
+],
+"systems": [
+"Atari 2600"
+],
+"exts": [
+"7z",
+"a26",
+"bin",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "APS3E",
+"label": "aPS3e Directory",
+"components": [
+"aenu.aps3e.premium/aenu.aps3e.EmulatorActivity",
+"aenu.aps3e/aenu.aps3e.EmulatorActivity"
+],
+"systems": [
+"Console Arcade Systems",
+"Sony PlayStation 3"
+],
+"exts": [
+"7z",
+"arcadedef",
+"iso",
+"ps3",
+"zip"
+],
+"command": {
+"action": "aenu.intent.action.APS3E",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"game_dir",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "ARMSX1",
+"label": "ARMSX1",
+"components": [
+"com.nanodata.armsx/com.armsx2.Main"
+],
+"systems": [
+"Sony PlayStation"
+],
+"exts": [
+"7z",
+"bin",
+"cbn",
+"ccd",
+"chd",
+"cue",
+"ecm",
+"exe",
+"img",
+"iso",
+"m3u",
+"mdf",
+"mds",
+"minipsf",
+"pbp",
+"psexe",
+"psf",
+"toc",
+"z",
+"zip",
+"znx"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "ARMSX2",
+"label": "ARMSX2",
+"components": [
+"come.nanodata.armsx2/com.armsx2.MainActivity",
+"com.armsx2/.MainActivity",
+"com.armsx2.nightly/com.armsx2.MainActivity",
+"come.nanodata.armsx2/kr.co.iefriends.pcsx2.MainActivity",
+"come.nanodata.armsx2.debug/kr.co.iefriends.pcsx2.MainActivity"
+],
+"systems": [
+"Sony PlayStation 2"
+],
+"exts": [
+"bin",
+"chd",
+"ciso",
+"cso",
+"dump",
+"elf",
+"gz",
+"img",
+"iso",
+"isz",
+"m3u",
+"mdf",
+"ngr",
+"nrg"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "ARMSX3",
+"label": "ARMSX3 Directory or ISO",
+"components": [
+"com.armsx3/com.armsx2.Main"
+],
+"systems": [
+"Console Arcade Systems",
+"Sony PlayStation 3"
+],
+"exts": [
+"7z",
+"arcadedef",
+"iso",
+"ps3",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"path",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "AX360E",
+"label": "aX360e",
+"components": [
+"aenu.ax360e/aenu.ax360e.EmulatorActivity",
+"aenu.ax360e.free/aenu.ax360e.EmulatorActivity"
+],
+"systems": [
+"Microsoft Xbox 360"
+],
+"exts": [
+"",
+"iso",
+"xex",
+"zar"
+],
+"command": {
+"action": "aenu.intent.action.AX360E",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"game_uri",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "AZAHAR",
+"label": "Azahar",
+"components": [
+"org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity",
+"io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "AZAHARPLUS",
+"label": "AzaharPlus",
+"components": [
+"io.github.azaharplus.android/org.citra.citra_emu.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "C64-EMU",
+"label": "C64.emu",
+"components": [
+"com.explusalpha.C64Emu/com.imagine.BaseActivity"
+],
+"systems": [
+"Commodore 64"
+],
+"exts": [
+"7z",
+"bin",
+"cmd",
+"crt",
+"d2m",
+"d4m",
+"d64",
+"d6z",
+"d71",
+"d7z",
+"d80",
+"d81",
+"d82",
+"d8z",
+"g41",
+"g4z",
+"g64",
+"g6z",
+"gz",
+"lnx",
+"m3u",
+"nbz",
+"nib",
+"p00",
+"prg",
+"t64",
+"tap",
+"vfl",
+"vsf",
+"x64",
+"x6z",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "CEMU",
+"label": "Cemu",
+"components": [
+"info.cemu.cemu/info.cemu.cemu.emulation.EmulationActivity",
+"info.cemu.Cemu/info.cemu.Cemu.emulation.EmulationActivity"
+],
+"systems": [
+"Nintendo Wii U"
+],
+"exts": [
+"elf",
+"rpx",
+"tmd",
+"wua",
+"wud",
+"wuhb",
+"wux"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "CITRA",
+"label": "Citra",
+"components": [
+"org.citra.citra_emu/.activities.EmulationActivity",
+"org.citra.citra_emu/.ui.main.MainActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "CITRA-CANARY",
+"label": "Citra Canary",
+"components": [
+"org.citra.citra_emu.canary/org.citra.citra_emu.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "CITRA-MMJ",
+"label": "Citra MMJ",
+"components": [
+"org.citra.emu/.ui.EmulationActivity",
+"com.antutu.ABenchMark/org.citra.emu.ui.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"GamePath",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "COLEM",
+"label": "ColEm",
+"components": [
+"com.fms.colem.deluxe/com.fms.emulib.TVActivity",
+"com.fms.colem/com.fms.emulib.TVActivity"
+],
+"systems": [
+"Coleco Adam",
+"Coleco ColecoVision"
+],
+"exts": [
+"1dd",
+"7z",
+"bin",
+"cas",
+"col",
+"cqi",
+"cqm",
+"cv",
+"d77",
+"d88",
+"ddp",
+"dfi",
+"dsk",
+"hfe",
+"imd",
+"m3u",
+"mfi",
+"mfm",
+"mx1",
+"mx2",
+"myv",
+"ri",
+"rom",
+"sc",
+"sg",
+"td0",
+"wav",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "DSMILE",
+"label": "D.Smile",
+"components": [
+"com.dsmile.emulator/.ui.EmuActivity"
+],
+"systems": [
+"VTech V.Smile"
+],
+"exts": [
+"7z",
+"bin",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "DOLPHIN",
+"label": "Dolphin",
+"components": [
+"org.dolphinemu.dolphinemu/.ui.main.TvMainActivity"
+],
+"systems": [
+"Console Arcade Systems",
+"Nintendo GameCube",
+"Namco-Sega-Nintendo Triforce",
+"Nintendo Wii"
+],
+"exts": [
+"7z",
+"arcadedef",
+"ciso",
+"dff",
+"dol",
+"elf",
+"gcm",
+"gcz",
+"iso",
+"json",
+"m3u",
+"ps3",
+"rvz",
+"tgc",
+"wad",
+"wbfs",
+"wia",
+"zip"
+],
+"command": {
+"action": "android.intent.action.MAIN",
+"data": null,
+"category": "android.intent.category.LEANBACK_LAUNCHER",
+"mime": null,
+"extras": [
+[
+"str",
+"AutoStartFile",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "DOLPHIN-MMJR",
+"label": "Dolphin MMJR",
+"components": [
+"org.mm.jr/org.dolphinemu.dolphinemu.ui.main.MainActivity"
+],
+"systems": [
+"Nintendo GameCube",
+"Nintendo Wii"
+],
+"exts": [
+"7z",
+"ciso",
+"dff",
+"dol",
+"elf",
+"gcm",
+"gcz",
+"iso",
+"json",
+"m3u",
+"rvz",
+"tgc",
+"wad",
+"wbfs",
+"wia",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"AutoStartFile",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "DOLPHIN-MMJR2",
+"label": "Dolphin MMJR2",
+"components": [
+"org.dolphinemu.mmjr/org.dolphinemu.dolphinemu.ui.main.MainActivity"
+],
+"systems": [
+"Nintendo GameCube",
+"Nintendo Wii"
+],
+"exts": [
+"7z",
+"ciso",
+"dff",
+"dol",
+"elf",
+"gcm",
+"gcz",
+"iso",
+"json",
+"m3u",
+"rvz",
+"tgc",
+"wad",
+"wbfs",
+"wia",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"AutoStartFile",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "DRASTIC",
+"label": "DraStic",
+"components": [
+"com.dsemu.drastic/.DraSticActivity"
+],
+"systems": [
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"dsi",
+"ids",
+"nds",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "DROIDARCADIA",
+"label": "DroidArcadia",
+"components": [
+"com.amigan.droidarcadia/.MainActivity"
+],
+"systems": [
+"Emerson Arcadia 2001"
+],
+"exts": [
+"7z",
+"bin",
+"tvc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": "application/zip",
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "DUCKSTATION",
+"label": "DuckStation",
+"components": [
+"com.github.stenzek.duckstation/.EmulationActivity"
+],
+"systems": [
+"Sony PlayStation"
+],
+"exts": [
+"7z",
+"bin",
+"cbn",
+"ccd",
+"chd",
+"cue",
+"ecm",
+"exe",
+"img",
+"iso",
+"m3u",
+"mdf",
+"mds",
+"minipsf",
+"pbp",
+"psexe",
+"psf",
+"toc",
+"z",
+"zip",
+"znx"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"bool",
+"resumeState",
+"false"
+],
+[
+"str",
+"bootPath",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "EDEN",
+"label": "Eden",
+"components": [
+"dev.eden.eden_emulator/org.yuzu.yuzu_emu.activities.EmulationActivity",
+"dev.legacy.eden_emulator/org.yuzu.yuzu_emu.activities.EmulationActivity",
+"com.miHoYo.Yuanshen/org.yuzu.yuzu_emu.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo Switch"
+],
+"exts": [
+"nca",
+"nro",
+"nso",
+"nsp",
+"xci"
+],
+"command": {
+"action": "android.nfc.action.TECH_DISCOVERED",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "EDEN-NIGHTLY",
+"label": "Eden Nightly",
+"components": [
+"dev.eden.eden_emulator.nightly/org.yuzu.yuzu_emu.activities.EmulationActivity",
+"dev.legacy.eden_emulator.nightly/org.yuzu.yuzu_emu.activities.EmulationActivity",
+"com.miHoYo.Yuanshen.nightly/org.yuzu.yuzu_emu.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo Switch"
+],
+"exts": [
+"nca",
+"nro",
+"nso",
+"nsp",
+"xci"
+],
+"command": {
+"action": "android.nfc.action.TECH_DISCOVERED",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "EKA2L1",
+"label": "EKA2L1",
+"components": [
+"com.github.eka2l1/.emu.EmulatorActivity"
+],
+"systems": [
+"Nokia N-Gage",
+"Symbian"
+],
+"exts": [
+"json"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "EMUCOREC",
+"label": "EmuCoreC Directory or ISO",
+"components": [
+"com.sbro.emucorec/.core.ps3.Emulator"
+],
+"systems": [
+"Console Arcade Systems",
+"Sony PlayStation 3"
+],
+"exts": [
+"7z",
+"arcadedef",
+"iso",
+"ps3",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"gamePath",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "EMUCOREX",
+"label": "EmuCoreX",
+"components": [
+"com.sbro.emucorex/.MainActivity"
+],
+"systems": [
+"Sony PlayStation 2"
+],
+"exts": [
+"bin",
+"chd",
+"ciso",
+"cso",
+"dump",
+"elf",
+"gz",
+"img",
+"iso",
+"isz",
+"m3u",
+"mdf",
+"ngr",
+"nrg"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK"
+]
+}
+},
+{
+"id": "FLYCAST",
+"label": "Flycast",
+"components": [
+"com.flycast.emulator/com.flycast.emulator.MainActivity",
+"com.flycast.emulator/com.reicast.emulator.MainActivity"
+],
+"systems": [
+"Arcade",
+"Sammy Corporation Atomiswave",
+"Console Arcade Systems",
+"Sega Dreamcast",
+"Multiple Arcade Machine Emulator",
+"Sega NAOMI",
+"Sega NAOMI 2",
+"Sega NAOMI GD-ROM"
+],
+"exts": [
+"7z",
+"arcadedef",
+"bin",
+"cdi",
+"chd",
+"cmd",
+"cue",
+"dat",
+"elf",
+"gdi",
+"iso",
+"lst",
+"m3u",
+"neo",
+"ps3",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "FMSX",
+"label": "fMSX",
+"components": [
+"com.fms.fmsx.deluxe/com.fms.emulib.TVActivity",
+"com.fms.fmsx/com.fms.emulib.TVActivity"
+],
+"systems": [
+"MSX",
+"MSX1",
+"MSX2"
+],
+"exts": [
+"7z",
+"cas",
+"col",
+"di1",
+"di2",
+"dmk",
+"dsk",
+"fd1",
+"fd2",
+"m3u",
+"mx1",
+"mx2",
+"ogv",
+"ri",
+"rom",
+"sc",
+"sg",
+"wav",
+"xsa",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "FPSE",
+"label": "FPse",
+"components": [
+"com.emulator.fpse/.Main"
+],
+"systems": [
+"Sony PlayStation"
+],
+"exts": [
+"7z",
+"bin",
+"cbn",
+"ccd",
+"chd",
+"cue",
+"ecm",
+"exe",
+"img",
+"iso",
+"m3u",
+"mdf",
+"mds",
+"minipsf",
+"pbp",
+"psexe",
+"psf",
+"toc",
+"z",
+"zip",
+"znx"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "FPSE-NG",
+"label": "FPseNG",
+"components": [
+"com.emulator.fpse64/.Main"
+],
+"systems": [
+"Sony PlayStation"
+],
+"exts": [
+"7z",
+"bin",
+"cbn",
+"ccd",
+"chd",
+"cue",
+"ecm",
+"exe",
+"img",
+"iso",
+"m3u",
+"mdf",
+"mds",
+"minipsf",
+"pbp",
+"psexe",
+"psf",
+"toc",
+"z",
+"zip",
+"znx"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "GBA-EMU",
+"label": "GBA.emu",
+"components": [
+"com.explusalpha.GbaEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Nintendo Game Boy Advance"
+],
+"exts": [
+"7z",
+"agb",
+"bin",
+"cgb",
+"dmg",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"sgb",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "GBC-EMU",
+"label": "GBC.emu",
+"components": [
+"com.explusalpha.GbcEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Nintendo Game Boy",
+"Nintendo Game Boy Color"
+],
+"exts": [
+"7z",
+"bs",
+"cgb",
+"dmg",
+"gb",
+"gbc",
+"gbx",
+"sfc",
+"sgb",
+"smc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "HAKUX",
+"label": "hakuX",
+"components": [
+"com.rfandango.haku_x/.LauncherActivity"
+],
+"systems": [
+"Microsoft Xbox"
+],
+"exts": [
+"iso",
+"xiso"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "INES",
+"label": "iNES",
+"components": [
+"com.fms.ines.free/com.fms.emulib.TVActivity"
+],
+"systems": [
+"Nintendo Family Computer",
+"Nintendo Famicom Disk System",
+"Nintendo Entertainment System"
+],
+"exts": [
+"3dsen",
+"7z",
+"fds",
+"nes",
+"unf",
+"unif",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "INFINITY",
+"label": "Infinity",
+"components": [
+"me.dt2dev.infinity/.SchemeActivity"
+],
+"systems": [
+"PICO-8 Fantasy Console"
+],
+"exts": [
+"p8",
+"png"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "IRATAJAGUAR",
+"label": "IrataJaguar",
+"components": [
+"ru.vastness.altmer.iratajaguar/.EmulatorActivity"
+],
+"systems": [
+"Atari Jaguar"
+],
+"exts": [
+"7z",
+"abs",
+"bin",
+"cdi",
+"cof",
+"cue",
+"j64",
+"jag",
+"prg",
+"rom",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "J2ME-LOADER",
+"label": "J2ME Loader",
+"components": [
+"ru.playsoftware.j2meloader/.MainActivity"
+],
+"systems": [
+"Java 2 Micro Edition (J2ME)"
+],
+"exts": [
+"7z",
+"jar",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "JL-MOD",
+"label": "JL-Mod",
+"components": [
+"ru.woesss.j2meloader/ru.playsoftware.j2meloader.MainActivity"
+],
+"systems": [
+"Java 2 Micro Edition (J2ME)"
+],
+"exts": [
+"7z",
+"jar",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "KENJI-NX",
+"label": "Kenji-NX",
+"components": [
+"org.kenjinx.android/.MainActivity"
+],
+"systems": [
+"Nintendo Switch"
+],
+"exts": [
+"nca",
+"nro",
+"nso",
+"nsp",
+"xci"
+],
+"command": {
+"action": "org.kenjinx.android.LAUNCH_GAME",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"bootPath",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "LIME3DS",
+"label": "Lime3DS",
+"components": [
+"io.github.lime3ds.android/.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "LINKBOY",
+"label": "Linkboy",
+"components": [
+"com.pixelrespawn.linkboy/.EmulatorActivity"
+],
+"systems": [
+"Nintendo Game Boy",
+"Nintendo Game Boy Advance",
+"Nintendo Game Boy Color"
+],
+"exts": [
+"7z",
+"agb",
+"bin",
+"bs",
+"cgb",
+"dmg",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"sfc",
+"sgb",
+"smc",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "LYNX-EMU",
+"label": "Lynx.emu",
+"components": [
+"com.explusalpha.LynxEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Atari Lynx"
+],
+"exts": [
+"7z",
+"lnx",
+"lyx",
+"o",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "M64PLUS-FZ",
+"label": "M64Plus FZ",
+"components": [
+"org.mupen64plusae.v3.fzurita.amazon/paulscode.android.mupen64plusae.SplashActivity",
+"org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.SplashActivity",
+"org.mupen64plusae.v3.fzurita/paulscode.android.mupen64plusae.SplashActivity"
+],
+"systems": [
+"Nintendo 64",
+"Nintendo 64DD"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"d64",
+"n64",
+"ndd",
+"u1",
+"v64",
+"z64",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MAME4DROID",
+"label": "MAME4droid",
+"components": [
+"com.seleuco.mame4droid/.MAME4droid"
+],
+"systems": [
+"Arcade",
+"Capcom Play System",
+"Capcom Play System I",
+"Capcom Play System II",
+"Capcom Play System III",
+"Multiple Arcade Machine Emulator",
+"SNK Neo Geo",
+"Sega Titan Video Game System"
+],
+"exts": [
+"7z",
+"cmd",
+"neo",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MAME4DROID-CURRENT",
+"label": "MAME4droid Current",
+"components": [
+"com.seleuco.mame4d2024/com.seleuco.mame4droid.MAME4droid"
+],
+"systems": [
+"Nintendo Game and Watch",
+"LCD Handheld Games"
+],
+"exts": [
+"7z",
+"mgw",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MANDARINE",
+"label": "Mandarine",
+"components": [
+"io.github.mandarine3ds.mandarine/.activities.EmulationActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "MASTERGEAR",
+"label": "MasterGear",
+"components": [
+"com.fms.mg/com.fms.emulib.TVActivity"
+],
+"systems": [
+"Sega Game Gear",
+"Sega Mark III",
+"Sega Master System",
+"Othello Multivision",
+"Sega SG-1000"
+],
+"exts": [
+"68k",
+"7z",
+"bin",
+"bms",
+"chd",
+"col",
+"cue",
+"gen",
+"gg",
+"iso",
+"m3u",
+"md",
+"mdx",
+"ri",
+"rom",
+"sg",
+"sgd",
+"smd",
+"sms",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "MD-EMU",
+"label": "MD.emu",
+"components": [
+"com.explusalpha.MdEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Sega Genesis",
+"Sega Mark III",
+"Sega Master System",
+"Sega Mega-CD",
+"Sega Mega Drive",
+"Sega CD"
+],
+"exts": [
+"32x",
+"68k",
+"7z",
+"bin",
+"bms",
+"chd",
+"col",
+"cue",
+"gen",
+"gg",
+"iso",
+"m3u",
+"md",
+"mdx",
+"rom",
+"sg",
+"sgd",
+"smd",
+"sms",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MELONDS",
+"label": "melonDS",
+"components": [
+"me.magnum.melonds/.ui.emulator.EmulatorActivity",
+"me.magnum.melondualds/me.magnum.melonds.ui.emulator.EmulatorActivity"
+],
+"systems": [
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"dsi",
+"ids",
+"nds",
+"zip"
+],
+"command": {
+"action": "me.magnum.melonds.LAUNCH_ROM",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"uri",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "MELONDS-NIGHTLY",
+"label": "melonDS Nightly",
+"components": [
+"me.magnum.melonds.nightly/me.magnum.melonds.ui.emulator.EmulatorActivity"
+],
+"systems": [
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"dsi",
+"ids",
+"nds",
+"zip"
+],
+"command": {
+"action": "me.magnum.melonds.nightly.LAUNCH_ROM",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"uri",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "MSX-EMU",
+"label": "MSX.emu",
+"components": [
+"com.explusalpha.MsxEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Coleco ColecoVision",
+"MSX",
+"MSX1",
+"MSX2",
+"MSX Turbo R"
+],
+"exts": [
+"7z",
+"bin",
+"cas",
+"col",
+"cv",
+"di1",
+"di2",
+"dmk",
+"dsk",
+"fd1",
+"fd2",
+"m3u",
+"mx1",
+"mx2",
+"myv",
+"ogv",
+"ri",
+"rom",
+"sc",
+"sg",
+"wav",
+"xsa",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MUPEN64PLUS-AE",
+"label": "Mupen64Plus AE",
+"components": [
+"org.mupen64plusae.v3.alpha/paulscode.android.mupen64plusae.SplashActivity"
+],
+"systems": [
+"Nintendo 64",
+"Nintendo 64DD"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"d64",
+"n64",
+"ndd",
+"u1",
+"v64",
+"z64",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MY-BOY",
+"label": "My Boy!",
+"components": [
+"com.fastemulator.gba/.EmulatorActivity"
+],
+"systems": [
+"Nintendo Game Boy Advance"
+],
+"exts": [
+"7z",
+"agb",
+"bin",
+"cgb",
+"dmg",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"sgb",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "MY-OLDBOY",
+"label": "My OldBoy!",
+"components": [
+"com.fastemulator.gbc/.EmulatorActivity"
+],
+"systems": [
+"Nintendo Game Boy",
+"Nintendo Game Boy Color"
+],
+"exts": [
+"7z",
+"bs",
+"cgb",
+"dmg",
+"gb",
+"gbc",
+"gbx",
+"sfc",
+"sgb",
+"smc",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "NEO-EMU",
+"label": "NEO.emu",
+"components": [
+"com.explusalpha.NeoEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Arcade",
+"Multiple Arcade Machine Emulator",
+"SNK Neo Geo"
+],
+"exts": [
+"7z",
+"cmd",
+"neo",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "NES-EMU",
+"label": "NES.emu",
+"components": [
+"com.explusalpha.NesEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Nintendo Family Computer",
+"Nintendo Famicom Disk System",
+"Nintendo Entertainment System"
+],
+"exts": [
+"3dsen",
+"7z",
+"fds",
+"nes",
+"unf",
+"unif",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "NESOID",
+"label": "Nesoid",
+"components": [
+"com.androidemu.nes/.EmulatorActivity"
+],
+"systems": [
+"Nintendo Family Computer",
+"Nintendo Famicom Disk System",
+"Nintendo Entertainment System"
+],
+"exts": [
+"3dsen",
+"7z",
+"fds",
+"nes",
+"unf",
+"unif",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROM%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "NETHERSX2",
+"label": "NetherSX2",
+"components": [
+"xyz.aethersx2.android/.EmulationActivity"
+],
+"systems": [
+"Sony PlayStation 2"
+],
+"exts": [
+"bin",
+"chd",
+"ciso",
+"cso",
+"dump",
+"elf",
+"gz",
+"img",
+"iso",
+"isz",
+"m3u",
+"mdf",
+"ngr",
+"nrg"
+],
+"command": {
+"action": "android.intent.action.MAIN",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"bootPath",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "NETHERSX2-TURNIP",
+"label": "NetherSX2-Turnip",
+"components": [
+"xyz.aethersx2.tturnip/xyz.aethersx2.android.EmulationActivity"
+],
+"systems": [
+"Sony PlayStation 2"
+],
+"exts": [
+"bin",
+"chd",
+"ciso",
+"cso",
+"dump",
+"elf",
+"gz",
+"img",
+"iso",
+"isz",
+"m3u",
+"mdf",
+"ngr",
+"nrg"
+],
+"command": {
+"action": "android.intent.action.MAIN",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"bootPath",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "NETHERSX2-TURNIP-CLASSIC",
+"label": "NetherSX2-Turnip Classic",
+"components": [
+"xyz.aethersx2.cturnip/xyz.aethersx2.android.EmulationActivity"
+],
+"systems": [
+"Sony PlayStation 2"
+],
+"exts": [
+"bin",
+"chd",
+"ciso",
+"cso",
+"dump",
+"elf",
+"gz",
+"img",
+"iso",
+"isz",
+"m3u",
+"mdf",
+"ngr",
+"nrg"
+],
+"command": {
+"action": "android.intent.action.MAIN",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"bootPath",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "NGP-EMU",
+"label": "NGP.emu",
+"components": [
+"com.explusalpha.NgpEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"SNK Neo Geo Pocket",
+"SNK Neo Geo Pocket Color"
+],
+"exts": [
+"7z",
+"ngc",
+"ngp",
+"ngpc",
+"npc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "NOODS",
+"label": "NooDS",
+"components": [
+"com.hydra.noods/.FileBrowser"
+],
+"systems": [
+"Nintendo Game Boy Advance",
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"agb",
+"app",
+"bin",
+"cgb",
+"dmg",
+"dsi",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"ids",
+"nds",
+"sgb",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"LaunchPath",
+"%ROM%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "OPENBOR",
+"label": "OpenBOR",
+"components": [
+"org.openbor.engine/.GameActivity"
+],
+"systems": [
+"OpenBOR Game Engine"
+],
+"exts": [
+"openbor"
+],
+"command": {
+"action": "android.intent.action.MAIN",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "PANDA3DS",
+"label": "Panda3DS",
+"components": [
+"com.panda3ds.pandroid/.app.MainActivity"
+],
+"systems": [
+"Nintendo 3DS"
+],
+"exts": [
+"3ds",
+"3dsx",
+"7z",
+"app",
+"axf",
+"cci",
+"cxi",
+"elf",
+"z3dsx",
+"zcci",
+"zcxi",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "PCE-EMU",
+"label": "PCE.emu",
+"components": [
+"com.PceEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"NEC PC Engine",
+"NEC PC Engine CD",
+"NEC SuperGrafx",
+"NEC TurboGrafx-16",
+"NEC TurboGrafx-CD"
+],
+"exts": [
+"7z",
+"ccd",
+"chd",
+"cue",
+"img",
+"iso",
+"m3u",
+"pce",
+"rom",
+"sgx",
+"toc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "PICO-8",
+"label": "PICO-8",
+"components": [
+"io.wip.pico8/com.godot.game.GodotAppLauncher"
+],
+"systems": [
+"PICO-8 Fantasy Console"
+],
+"exts": [
+"p8",
+"png"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "PIXL8",
+"label": "Pixl8",
+"components": [
+"be.codedreams.pixl8/.MainActivity"
+],
+"systems": [
+"PICO-8 Fantasy Console"
+],
+"exts": [
+"p8",
+"png"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "PIZZA-BOY-GBA",
+"label": "Pizza Boy GBA",
+"components": [
+"it.dbtecno.pizzaboygbapro/it.dbtecno.pizzaboygbapro.MainActivity",
+"it.dbtecno.pizzaboygba/it.dbtecno.pizzaboygba.MainActivity"
+],
+"systems": [
+"Nintendo Game Boy Advance"
+],
+"exts": [
+"7z",
+"agb",
+"bin",
+"cgb",
+"dmg",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"sgb",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"rom_uri",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "PIZZA-BOY-GBC",
+"label": "Pizza Boy GBC",
+"components": [
+"it.dbtecno.pizzaboypro/it.dbtecno.pizzaboypro.MainActivity",
+"it.dbtecno.pizzaboy/it.dbtecno.pizzaboy.MainActivity"
+],
+"systems": [
+"Nintendo Game Boy",
+"Nintendo Game Boy Color"
+],
+"exts": [
+"7z",
+"bs",
+"cgb",
+"dmg",
+"gb",
+"gbc",
+"gbx",
+"sfc",
+"sgb",
+"smc",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"rom_uri",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "PIZZA-BOY-SC",
+"label": "Pizza Boy SC",
+"components": [
+"it.dbtecno.pizzaboyscpro/.MainActivity",
+"it.dbtecno.pizzaboyscbasic/.MainActivity"
+],
+"systems": [
+"Sega Game Gear",
+"Sega Genesis",
+"Sega Mark III",
+"Sega Master System",
+"Sega Mega-CD",
+"Sega Mega Drive",
+"Sega CD"
+],
+"exts": [
+"32x",
+"68k",
+"7z",
+"bin",
+"bms",
+"chd",
+"col",
+"cue",
+"gen",
+"gg",
+"iso",
+"m3u",
+"md",
+"mdx",
+"rom",
+"sg",
+"sgd",
+"smd",
+"sms",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"rom_uri",
+"%ROMSAF%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "PPSSPP",
+"label": "PPSSPP",
+"components": [
+"org.ppsspp.ppssppgold/org.ppsspp.ppsspp.PpssppActivity",
+"org.ppsspp.ppsspp/.PpssppActivity"
+],
+"systems": [
+"Sony PlayStation Portable"
+],
+"exts": [
+"7z",
+"chd",
+"cso",
+"elf",
+"iso",
+"pbp",
+"prx",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": "android.intent.category.DEFAULT",
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "REAL3DOPLAYER",
+"label": "Real3DOPlayer",
+"components": [
+"ru.vastness.altmer.real3doplayer/.EmulatorActivity"
+],
+"systems": [
+"3DO Interactive Multiplayer"
+],
+"exts": [
+"7z",
+"bin",
+"chd",
+"cue",
+"iso",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "REDREAM",
+"label": "Redream",
+"components": [
+"io.recompiled.redream/.MainActivity"
+],
+"systems": [
+"Sega Dreamcast"
+],
+"exts": [
+"7z",
+"cdi",
+"chd",
+"cue",
+"dat",
+"elf",
+"gdi",
+"iso",
+"lst",
+"m3u",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "RUFFLE",
+"label": "Ruffle",
+"components": [
+"rs.ruffle/.PlayerActivity"
+],
+"systems": [
+"Adobe Flash"
+],
+"exts": [
+"ruf",
+"swf"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SATURN-EMU",
+"label": "Saturn.emu",
+"components": [
+"com.explusalpha.SaturnEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Sega Saturn"
+],
+"exts": [
+"7z",
+"bin",
+"ccd",
+"chd",
+"cue",
+"iso",
+"m3u",
+"mds",
+"toc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SEEDLESSDS",
+"label": "SeedlessDS",
+"components": [
+"com.seedlessds.app/.LaunchGame"
+],
+"systems": [
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"dsi",
+"ids",
+"nds",
+"zip"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"rom_path",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "SKYEMU",
+"label": "SkyEmu",
+"components": [
+"com.sky.SkyEmu/.EnhancedNativeActivity"
+],
+"systems": [
+"Nintendo Game Boy",
+"Nintendo Game Boy Advance",
+"Nintendo Game Boy Color",
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"agb",
+"app",
+"bin",
+"bs",
+"cgb",
+"dmg",
+"dsi",
+"gb",
+"gba",
+"gbc",
+"gbx",
+"ids",
+"nds",
+"sfc",
+"sgb",
+"smc",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "SKYLINE",
+"label": "Skyline",
+"components": [
+"skyline.emu/emu.skyline.EmulationActivity"
+],
+"systems": [
+"Nintendo Switch"
+],
+"exts": [
+"nca",
+"nro",
+"nso",
+"nsp",
+"xci"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SNES9X-EXPLUS",
+"label": "Snes9x EX+",
+"components": [
+"com.explusalpha.Snes9xPlus/com.imagine.BaseActivity"
+],
+"systems": [
+"Nintendo Satellaview",
+"Nintendo SFC (Super Famicom)",
+"Nintendo SNES (Super Nintendo)",
+"Bandai SuFami Turbo"
+],
+"exts": [
+"7z",
+"bin",
+"bml",
+"bs",
+"bsx",
+"dx2",
+"fig",
+"gd3",
+"gd7",
+"mgd",
+"sfc",
+"smc",
+"st",
+"swc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SPECCY",
+"label": "Speccy",
+"components": [
+"com.fms.speccy.deluxe/com.fms.emulib.TVActivity",
+"com.fms.speccy/com.fms.emulib.TVActivity"
+],
+"systems": [
+"MGT SAM Coup\u00e9",
+"Sinclair ZX Spectrum"
+],
+"exts": [
+"7z",
+"dsk",
+"gz",
+"img",
+"mgt",
+"rzx",
+"sad",
+"sbt",
+"scl",
+"sh",
+"sna",
+"szx",
+"tap",
+"trd",
+"tzx",
+"udi",
+"z80",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "STARBOARD",
+"label": "Starboard",
+"components": [
+"org.force9.starboard/.ui.game.GameActivity"
+],
+"systems": [
+"Ports"
+],
+"exts": [
+"app",
+"exe",
+"game",
+"idtech",
+"phd",
+"port",
+"psx"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"port_file",
+"%ROM%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "SUPER3",
+"label": "SUPER3",
+"components": [
+"com.izzy2lost.super3/com.izzy2lost.super3.MainActivity"
+],
+"systems": [
+"Arcade",
+"Multiple Arcade Machine Emulator",
+"Sega Model 3"
+],
+"exts": [
+"7z",
+"cmd",
+"neo",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SWAN-EMU",
+"label": "Swan.emu",
+"components": [
+"com.explusalpha.SwanEmu/com.imagine.BaseActivity"
+],
+"systems": [
+"Bandai WonderSwan",
+"Bandai WonderSwan Color"
+],
+"exts": [
+"7z",
+"pc2",
+"ws",
+"wsc",
+"zip"
+],
+"command": {
+"action": null,
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "SWF-PLAYER",
+"label": "SWF Player",
+"components": [
+"com.issess.flashplayerpro/com.issess.flashplayer.player.FlashPlayerActivity",
+"com.issess.flashplayer/.player.FlashPlayerActivity"
+],
+"systems": [
+"Adobe Flash"
+],
+"exts": [
+"ruf",
+"swf"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "VIRTUAL-VIRTUAL-BOY",
+"label": "Virtual Virtual Boy",
+"components": [
+"com.simongellis.vvb/.MainActivity"
+],
+"systems": [
+"Nintendo Virtual Boy"
+],
+"exts": [
+"7z",
+"bin",
+"vb",
+"vboy",
+"zip"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMPROVIDER%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "VISUAL-PINBALL",
+"label": "Visual Pinball",
+"components": [
+"org.vpinball.vpinball_bgfx/org.vpinball.app.VPinballActivity",
+"org.vpinball.app/.VpxLauncherActivity",
+"org.vpinball.app.gl/org.vpinball.app.VPinballActivity"
+],
+"systems": [
+"Visual Pinball"
+],
+"exts": [
+"vpinball",
+"vpt",
+"vpx"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "WATERMELONDS",
+"label": "WatermelonDS",
+"components": [
+"me.magnum.melondualds/me.magnum.melonds.ui.emulator.EmulatorActivity"
+],
+"systems": [
+"Nintendo DS"
+],
+"exts": [
+"7z",
+"app",
+"bin",
+"dsi",
+"ids",
+"nds",
+"zip"
+],
+"command": {
+"action": "me.magnum.melonds.LAUNCH_ROM",
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"uri",
+"%ROMSAF%"
+]
+],
+"flags": []
+}
+},
+{
+"id": "WINLATOR-CMOD",
+"label": "Winlator Cmod",
+"components": [
+"com.winlator.cmod/.XServerDisplayActivity",
+"com.winlator.vanilla/com.winlator.cmod.XServerDisplayActivity",
+"com.ludashi.benchmark/com.winlator.cmod.XServerDisplayActivity",
+"com.tencent.ig/com.winlator.cmod.XServerDisplayActivity"
+],
+"systems": [
+"PC Arcade Systems",
+"Taito Type X",
+"Microsoft Windows"
+],
+"exts": [
+"amazon",
+"desktop",
+"epic",
+"gog",
+"pcgame",
+"steam"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"shortcut_path",
+"%ROM%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "WINLATOR-GLIBC",
+"label": "Winlator Cmod Glibc",
+"components": [
+"com.winlator/.XServerDisplayActivity"
+],
+"systems": [
+"PC Arcade Systems",
+"Taito Type X",
+"Microsoft Windows"
+],
+"exts": [
+"amazon",
+"desktop",
+"epic",
+"gog",
+"pcgame",
+"steam"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"shortcut_path",
+"%ROM%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "WINLATOR-PROOT",
+"label": "Winlator Cmod PRoot",
+"components": [
+"com.cmodded.winlator/com.winlator.XServerDisplayActivity"
+],
+"systems": [
+"PC Arcade Systems",
+"Taito Type X",
+"Microsoft Windows"
+],
+"exts": [
+"amazon",
+"desktop",
+"epic",
+"gog",
+"pcgame",
+"steam"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"shortcut_path",
+"%ROM%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "WINNATIVE",
+"label": "WinNative",
+"components": [
+"com.winnative.cmod/com.winlator.cmod.runtime.display.XServerDisplayActivity",
+"com.antutu.ABenchMark/com.winlator.cmod.runtime.display.XServerDisplayActivity",
+"com.ludashi.benchmark/com.winlator.cmod.runtime.display.XServerDisplayActivity",
+"com.tencent.ig/com.winlator.cmod.runtime.display.XServerDisplayActivity"
+],
+"systems": [
+"Epic Games Store",
+"PC Arcade Systems",
+"Valve Steam",
+"Taito Type X",
+"Microsoft Windows"
+],
+"exts": [
+"amazon",
+"app",
+"desktop",
+"epic",
+"gog",
+"pcgame",
+"steam"
+],
+"command": {
+"action": null,
+"data": null,
+"category": null,
+"mime": null,
+"extras": [
+[
+"str",
+"shortcut_path",
+"%ROM%"
+]
+],
+"flags": [
+"ACTIVITY_CLEAR_TASK",
+"ACTIVITY_CLEAR_TOP"
+]
+}
+},
+{
+"id": "X1-BOX",
+"label": "X1 BOX",
+"components": [
+"com.izzy2lost.x1box/.LauncherActivity"
+],
+"systems": [
+"Microsoft Xbox"
+],
+"exts": [
+"iso",
+"xiso"
+],
+"command": {
+"action": "android.intent.action.VIEW",
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "XENDROID",
+"label": "XenDroid",
+"components": [
+"xendroid.compose/.EmulatorHostActivity"
+],
+"systems": [
+"Microsoft Xbox 360"
+],
+"exts": [
+"",
+"iso",
+"xex",
+"zar"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+},
+{
+"id": "XENRA",
+"label": "Xenra",
+"components": [
+"Ali.Xanite.green/Ali.Xanite.LauncherActivity",
+"Ali.Xanite/Ali.Xanite.LauncherActivity"
+],
+"systems": [
+"Microsoft Xbox",
+"Microsoft Xbox 360"
+],
+"exts": [
+"",
+"iso",
+"xex",
+"xiso",
+"zar"
+],
+"command": {
+"action": null,
+"data": "%ROMSAF%",
+"category": null,
+"mime": null,
+"extras": [],
+"flags": []
+}
+}
+]

@@ -157,10 +157,10 @@ fun HrsRoot(vm: LauncherViewModel) {
                           when {
                             bootVideo != null && !videoDone -> com.hrslauncher.ui.boot.BootVideo(bootVideo) {
                                 videoDone = true
-                                if (!data.settings.lockScreen.enabled) vm.finishBoot()
+                                if (!data.settings.lockScreen.active) vm.finishBoot()
                             }
-                            bootVideo != null && !data.settings.lockScreen.enabled -> Box(Modifier.fillMaxSize().background(Color.Black))
-                            data.settings.lockScreen.enabled -> com.hrslauncher.ui.lock.CustomLockScreen(vm, data, onContinue = vm::finishBoot)
+                            bootVideo != null && !data.settings.lockScreen.active -> Box(Modifier.fillMaxSize().background(Color.Black))
+                            data.settings.lockScreen.active -> com.hrslauncher.ui.lock.CustomLockScreen(vm, data, onContinue = vm::finishBoot)
                             ps5 -> BootScreen(onContinue = vm::finishBoot)
                             template == UiTemplate.VITA -> VitaBoot(data.settings.use24h, onContinue = vm::finishBoot)
                             else -> NintendoBoot(data.settings.use24h, onContinue = vm::finishBoot)

@@ -207,26 +207,40 @@ fun CustomLockScreen(vm: LauncherViewModel, data: LauncherData, onContinue: () -
     val scope = rememberCoroutineScope()
     val out = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
-    val go = {
+    var asking by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf(0) }
+    val unlock = {
         if (!done) {
             done = true
             scope.launch { out.animateTo(1f, tween(380)); onContinue() }
         }
     }
+    // with a passcode, any button asks for it first
+    val go = { if (lock.hasPasscode) asking = true else unlock() }
     val recent = remember(data) { data.profiles.find { it.id == data.lastProfileId }?.games?.maxByOrNull { it.lastPlayedAt }?.takeIf { it.lastPlayedAt > 0 } }
     val hint by rememberInfiniteTransition(label = "hint").animateFloat(0.45f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "h")
     Box(
         Modifier
             .fillMaxSize()
             .focusRequester(focus)
-            .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key != Key.Back && !isSystemKey(e.nativeKeyEvent.keyCode)) { go(); true } else false }
+            .onKeyEvent { e -> if (!asking && e.type == KeyEventType.KeyDown && e.key != Key.Back && !isSystemKey(e.nativeKeyEvent.keyCode)) { go(); true } else false }
             .focusable()
-            .pointerInput(Unit) { detectTapGestures { go() } }
+            .pointerInput(Unit) { detectTapGestures { if (!asking) go() } }
             .graphicsLayer { alpha = 1f - out.value; translationY = -size.height * 0.08f * out.value }
     ) {
         LockBackground(lock)
         LockStage(lock, data.settings.use24h, recent, selected = null)
-        Text(
+        if (asking) {
+            PasscodeEntry(
+                type = lock.passType,
+                title = "Enter Passcode",
+                hint = if (lock.passType == "PIN") "Your numpad code" else "Your button combo",
+                length = lock.passLength,
+                wrong = wrong,
+                onEntered = { code -> if (passcodeHash(lock.passType, code) == lock.passHash) unlock() else wrong++ },
+                onCancel = { asking = false; scope.launch { delay(60); focus.safeRequest() } },
+            )
+        } else Text(
             "Press any button",
             style = shadowed(psStyle(30, FontWeight.Medium, Color.White)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 60.u).graphicsLayer { alpha = hint },

@@ -475,11 +475,8 @@ private fun BoxArt(
     }
 }
 
-/** Default Showcase wallpaper (when no custom background is set): plain dark, lit softly from the top. */
+/** Default Showcase background (when no custom one is set): plain black. */
 @Composable
 fun ShowcaseWallpaper(modifier: Modifier = Modifier) {
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF26262C), Color(0xFF141417), Color(0xFF0B0B0D))))
-        drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), center = Offset(size.width * 0.5f, 0f), radius = size.width * 0.6f))
-    }
+    Box(modifier.fillMaxSize().background(Color.Black))
 }

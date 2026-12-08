@@ -4,6 +4,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -121,6 +125,8 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
     val backUp = rememberBackupAction(vm)
     val restore = rememberRestorePicker(vm)
     var restoreChoices by remember { mutableStateOf<List<LibraryCopy>?>(null) }
+    var passMenu by remember { mutableStateOf(false) }
+    var passSetup by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
     // Back from Controller or Edit My Profile, and closing a menu, dialog or the Control Center,
     // hand focus back to the row that had it.
@@ -247,6 +253,12 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
             ) {
                 vm.updateSettings { it.copy(lockScreen = it.lockScreen.copy(enabled = !it.lockScreen.enabled)) }
             }
+            SettingsRow(
+                Icons.Filled.Password,
+                "Passcode",
+                when (settings.lockScreen.passType) { "PIN" -> "Numpad code"; "COMBO" -> "Button combo"; else -> "None" },
+                subtitle = "Ask for a numpad code or a button combo when HRSLauncher starts",
+            ) { passMenu = true }
             SettingsRow(Icons.Filled.Edit, "Edit Lock Screen", null, subtitle = "Add a clock, date, battery, text, pictures or your last game, and move them around") {
                 vm.navigate(Screen.LockEditor)
             }
@@ -382,6 +394,28 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
             Modifier.align(Alignment.BottomEnd).padding(end = 69.u, bottom = 40.u),
         )
 
+        if (passMenu) {
+            PsMenu(
+                title = "Passcode",
+                items = buildList {
+                    add(PsMenuItem("Numpad Code", Icons.Filled.Dialpad) { passMenu = false; passSetup = "PIN" })
+                    add(PsMenuItem("Button Combo", Icons.Filled.SportsEsports) { passMenu = false; passSetup = "COMBO" })
+                    if (settings.lockScreen.hasPasscode) add(PsMenuItem("No Passcode", Icons.Filled.LockOpen) { passMenu = false; passSetup = "NONE" })
+                },
+                onDismiss = { passMenu = false },
+                alignment = Alignment.Center,
+                width = 640,
+            )
+        }
+        passSetup?.let { type ->
+            com.hrslauncher.ui.lock.PasscodeSetup(
+                current = settings.lockScreen,
+                newType = type,
+                onSave = { lock -> vm.updateSettings { it.copy(lockScreen = lock) } },
+                onMessage = { vm.showToast(it) },
+                onClose = { passSetup = null },
+            )
+        }
         restoreChoices?.let { copies ->
             PsMenu(
                 title = if (copies.isEmpty()) "No copies on this device yet" else "Restore Library",

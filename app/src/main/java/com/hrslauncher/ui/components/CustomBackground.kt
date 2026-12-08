@@ -88,5 +88,8 @@ class LoopingVideoView(
     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { player?.release(); player = null; surface?.release(); surface = null; return true }
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
 
+    /** 0..1, for fading the sound out (ignored when muted). */
+    fun setVolume(v: Float) { if (!muted) runCatching { player?.setVolume(v, v) } }
+
     fun release() { player?.release(); player = null }
 }
