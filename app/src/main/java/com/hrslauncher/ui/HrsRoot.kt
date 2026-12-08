@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -131,6 +132,11 @@ fun HrsRoot(vm: LauncherViewModel) {
                     .onFocusChanged { FocusFallback.rootHasFocus = it.hasFocus }
             ) {
                 FocusCatcher()
+                // The custom picture or video background is drawn once, here, behind every screen.
+                // (Each screen drawing its own copy left two screens showing at once mid-change.)
+                data.settings.backgrounds[template.name]?.let { bg ->
+                    key(bg) { com.hrslauncher.ui.components.CustomBackground(bg) }
+                }
                 AnimatedContent(
                     // Keyed on the screen only: switching templates in Settings re-themes it in place.
                     targetState = vm.current,

@@ -254,8 +254,8 @@ fun HomeScreen(vm: LauncherViewModel, data: LauncherData) {
         Crossfade(targetState = selected.key, animationSpec = tween(450), label = "hero") { key ->
             when (val item = items.firstOrNull { it.key == key }) {
                 // the game's own art wins; otherwise the custom background, if one is set for this UI
-                is RowItem.Game -> LocalCustomBackground.current?.takeIf { item.entry.backgroundPath == null }
-                    ?.let { CustomBackground(it) } ?: GameBackdrop(item.entry)
+                // no art of its own + a custom background: leave the shared one (drawn by HrsRoot) showing
+                is RowItem.Game -> if (LocalCustomBackground.current != null && item.entry.backgroundPath == null) Unit else GameBackdrop(item.entry)
                 else -> LibraryBackground()
             }
         }
