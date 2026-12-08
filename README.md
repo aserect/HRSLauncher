@@ -46,7 +46,7 @@ The feature list below uses the PS5 names. The Nintendo templates have the same 
   - A backup file, `Download/HRSLauncher/HRSLauncher-backup.zip` (Android 10+), is refreshed before every update and when you leave HRSLauncher after a change. Uninstalling an app erases its data, but this file stays.
   - After a reinstall, press **Restore Backup** on the welcome screen and pick that file.
   - **Settings → Back Up Library** saves the backup file now. **Settings → Restore Library** lists the copies kept on the device, or opens a backup file.
-- **Updates itself** from [GitHub Releases](https://github.com/hamburger101/HRSLauncher/releases):
+- **Updates itself** from [GitHub Releases](https://github.com/aserect/HRSLauncher/releases):
   - It checks twice a day, and when you open it, and downloads a new version in the background.
   - When one is ready it asks **Update Available — Restart Now / Restart Later**:
     - **Restart Now** installs it. HRSLauncher closes for a few seconds and opens again on the new version.
@@ -59,7 +59,7 @@ The feature list below uses the PS5 names. The Nintendo templates have the same 
 
 ## Install
 
-1. Download `HRSLauncher-x.y.apk` from the [latest release](https://github.com/hamburger101/HRSLauncher/releases/latest) and open it on your device. Allow "Install unknown apps" if Android asks.
+1. Download `HRSLauncher-x.y.apk` from the [latest release](https://github.com/aserect/HRSLauncher/releases/latest) and open it on your device. Allow "Install unknown apps" if Android asks.
    - If you installed a build from before version 1.1, uninstall it first. Version 1.1 switched to a permanent signing key, so Android won't install it over the old one. Your users and libraries have to be set up again once.
 2. Open **HRSLauncher** from the app drawer.
 3. The first time you start a game, HRSLauncher explains the **Come back to HRSLauncher after playing** feature.
@@ -125,7 +125,7 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`, minified with 
 ./release.sh "What's new in this version"
 ```
 
-This raises the version number in `version.properties`, builds and signs the APK, and publishes it with an `update.json` feed as a new release on `hamburger101/HRSLauncher`. It needs the GitHub CLI logged in (`gh auth login`). Installed copies pick the release up within about 12 hours, or right away from **Settings → Software Update**.
+This raises the version number in `version.properties`, builds and signs the APK, and publishes it with an `update.json` feed as a new release on `aserect/HRSLauncher`. It needs the GitHub CLI logged in (`gh auth login`). Installed copies pick the release up within about 12 hours, or right away from **Settings → Software Update**.
 
 ## The signing key: back it up
 

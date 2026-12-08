@@ -7,7 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO="hamburger101/HRSLauncher"
+REPO="aserect/HRSLauncher"
+export GH_TOKEN="${GH_TOKEN:-$(gh auth token -u aserect 2>/dev/null)}"   # publish as the aserect account
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 NOTES="${1:-Bug fixes and improvements.}"
 
 if [ -d "/c/Program Files/Java/jdk-21" ]; then export JAVA_HOME="/c/Program Files/Java/jdk-21"; fi
@@ -39,10 +41,10 @@ mkdir -p dist
 apk="dist/HRSLauncher-$name.apk"
 cp app/build/outputs/apk/release/app-release.apk "$apk"
 cp "$apk" HRSLauncher.apk
-sha=$(sha256sum "$apk" | cut -d' ' -f1)
+sha=$(shasum -a 256 "$apk" | cut -d' ' -f1)
 
 # The feed the app reads: https://github.com/$REPO/releases/latest/download/update.json
-python -I -c '
+python3 -I -c '
 import json, sys
 code, name, repo, sha, notes = sys.argv[1:]
 print(json.dumps({

@@ -74,7 +74,7 @@ sealed interface UpdateState {
  * "Update?" prompt.
  */
 object Updater {
-    const val REPO = "hamburger101/HRSLauncher"
+    const val REPO = "aserect/HRSLauncher"
     private const val FEED_URL = "https://github.com/$REPO/releases/latest/download/update.json"
     const val ACTION_INSTALL_UPDATE = "com.hrslauncher.action.INSTALL_UPDATE"
     private const val PREFS = "updater"
