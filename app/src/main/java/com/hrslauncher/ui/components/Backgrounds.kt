@@ -155,6 +155,7 @@ fun ProfileBackground(modifier: Modifier = Modifier) {
 /** Plain backdrop of the Nintendo templates: a soft charcoal gradient (Inspired) or flat light grey (Switch 2). */
 @Composable
 fun TemplateBackground(modifier: Modifier = Modifier) {
+    if (LocalTemplate.current == UiTemplate.VITA) return com.hrslauncher.ui.vita.VitaWallpaper(modifier)
     val palette = LocalPalette.current
     Box(
         modifier

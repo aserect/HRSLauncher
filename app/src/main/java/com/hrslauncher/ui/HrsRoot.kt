@@ -1,6 +1,8 @@
 package com.hrslauncher.ui
 
 import androidx.activity.compose.BackHandler
+import com.hrslauncher.ui.vita.VitaBoot
+import com.hrslauncher.ui.vita.VitaHome
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -128,7 +130,7 @@ fun HrsRoot(vm: LauncherViewModel) {
                     // Keyed on the screen only: switching templates in Settings re-themes it in place.
                     targetState = vm.current,
                     transitionSpec = {
-                        if (template == UiTemplate.PS5) {
+                        if (template == UiTemplate.PS5 || template == UiTemplate.VITA) {
                             (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 1.03f)) togetherWith
                                 fadeOut(tween(180))
                         } else {
@@ -144,17 +146,19 @@ fun HrsRoot(vm: LauncherViewModel) {
                     SideEffect { providedKeys += stateKey }
                     savedStates.SaveableStateProvider(stateKey) {
                     CompositionLocalProvider(LocalScreenFocus provides screenFocus) { when (screen) {
-                        Screen.Boot -> if (ps5) {
-                            BootScreen(onContinue = vm::finishBoot)
-                        } else {
-                            NintendoBoot(data.settings.use24h, onContinue = vm::finishBoot)
+                        Screen.Boot -> when {
+                            ps5 -> BootScreen(onContinue = vm::finishBoot)
+                            template == UiTemplate.VITA -> VitaBoot(data.settings.use24h, onContinue = vm::finishBoot)
+                            else -> NintendoBoot(data.settings.use24h, onContinue = vm::finishBoot)
                         }
-                        Screen.Profiles -> if (ps5) ProfileSelectScreen(vm, data) else NintendoProfileSelect(vm, data)
+                        // the Vita is a PlayStation, so it uses the PlayStation user picker
+                        Screen.Profiles -> if (ps5 || template == UiTemplate.VITA) ProfileSelectScreen(vm, data) else NintendoProfileSelect(vm, data)
                         is Screen.EditProfile -> ProfileEditorScreen(vm, data, screen.profileId)
                         Screen.Home -> when (template) {
                             UiTemplate.PS5 -> HomeScreen(vm, data)
                             UiTemplate.SWITCH_INSPIRED -> SwitchInspiredHome(vm, data)
                             UiTemplate.SWITCH -> Switch2Home(vm, data)
+                            UiTemplate.VITA -> VitaHome(vm, data)
                         }
                         is Screen.Library -> LibraryScreen(vm, data, screen.category)
                         is Screen.AddGame -> AddGameScreen(vm, data, screen.category)

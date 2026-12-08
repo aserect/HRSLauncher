@@ -6,11 +6,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** The three looks HRSLauncher can wear (Settings > UI Template). */
+/** The looks HRSLauncher can wear (Settings > UI Template). */
 enum class UiTemplate(val title: String, val blurb: String) {
     PS5("PS5 UI", "The PlayStation 5 home screen, users and Game Library."),
     SWITCH_INSPIRED("Nintendo Switch Inspired UI", "Dark Switch-style home with a side menu and box-art cards."),
     SWITCH("Nintendo Switch UI", "Light Switch 2 home with square tiles, a rainbow cursor and the round icon dock."),
+    VITA("PS Vita UI", "PS Vita home: glossy bubbles on the blue wallpaper, pages you scroll up and down, and LiveArea."),
     ;
 
     companion object {
@@ -136,10 +137,37 @@ object Palettes {
         keyFocusFg = Color(0xFF1C1C1E),
     )
 
+    /** PS Vita: deep blue panels, the Vita's bright blue accent, white focus glow. */
+    val VITA = HrsPalette(
+        isLight = false,
+        background = Color(0xFF0A1F8F),
+        backgroundAlt = Color(0xFF2E6BE6),
+        panelTop = Color(0xFF243C86),
+        panelBottom = Color(0xFF14245E),
+        tile = Color(0xFF1B2D6B),
+        text = Color.White,
+        textDim = Color(0xFFC3D0F2),
+        accent = Color(0xFF2F8BFF),
+        ring = RingStyle.PS5,
+        ringColor = Color.White,
+        ringGap = Color(0xFF0A1F8F).copy(alpha = 0.6f),
+        pillIdleBg = Color.White.copy(alpha = 0.2f),
+        pillIdleFg = Color.White,
+        pillFocusBg = Color.White,
+        pillFocusFg = Color(0xFF0A1F8F),
+        pillStrongBg = Color(0xFF2F8BFF),
+        pillStrongFg = Color.White,
+        keyBg = Color(0xFF243C86),
+        keyFg = Color.White,
+        keyFocusBg = Color.White,
+        keyFocusFg = Color(0xFF0A1F8F),
+    )
+
     fun of(template: UiTemplate) = when (template) {
         UiTemplate.PS5 -> PS5
         UiTemplate.SWITCH_INSPIRED -> SWITCH_INSPIRED
         UiTemplate.SWITCH -> SWITCH
+        UiTemplate.VITA -> VITA
     }
 
     /** Rainbow cursor colors (ARGB), looped so the sweep has no seam. */
