@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -269,6 +272,7 @@ private fun FriendPage(acct: OnlineAccount, uid: String, onMessage: () -> Unit) 
     SectionTitle(f?.username ?: "…")
     if (f != null) Note(statusOf(f).first, if (statusOf(f).second) Color(0xFF5BD68F) else Ps.TextDim)
     SettingsRow(Icons.Filled.Chat, "Message", null) { onMessage() }
+    VoiceChatRow(acct, uid, f?.username ?: "")
     SectionTitle("Games")
     val g = games
     when {
@@ -361,5 +365,33 @@ private fun ActivityPage(vm: LauncherViewModel, data: LauncherData) {
     val fmt = java.text.SimpleDateFormat("EEE d MMM, h:mm a", java.util.Locale.getDefault())
     mine.take(200).forEach { r ->
         SettingsRow(Icons.Filled.SportsEsports, r.name, playTime(r.ms), subtitle = fmt.format(java.util.Date(r.startedAt))) {}
+    }
+}
+
+/** "Voice Chat" with a friend (asks for the microphone the first time). */
+@Composable
+private fun VoiceChatRow(acct: OnlineAccount, uid: String, name: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val voice by com.hrslauncher.data.VoiceChat.state.collectAsState()
+    val mic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) com.hrslauncher.data.VoiceChat.call(acct, uid, name)
+    }
+    val inThisCall = when (val v = voice) {
+        is com.hrslauncher.data.VoiceState.Connected -> v.uid == uid
+        is com.hrslauncher.data.VoiceState.Calling -> v.uid == uid
+        else -> false
+    }
+    SettingsRow(
+        if (inThisCall) Icons.Filled.CallEnd else Icons.Filled.Mic,
+        if (inThisCall) "Leave Voice Chat" else "Voice Chat",
+        when (voice) { is com.hrslauncher.data.VoiceState.Calling -> if (inThisCall) "Calling…" else null; is com.hrslauncher.data.VoiceState.Connected -> if (inThisCall) "Connected" else null; else -> null },
+        subtitle = "Talk with $name. Keeps going while you play",
+    ) {
+        when {
+            inThisCall -> com.hrslauncher.data.VoiceChat.hangUp()
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                com.hrslauncher.data.VoiceChat.call(acct, uid, name)
+            else -> mic.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
     }
 }
