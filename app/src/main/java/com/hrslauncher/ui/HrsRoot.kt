@@ -259,6 +259,7 @@ fun HrsRoot(vm: LauncherViewModel) {
                     )
                 }
                 if (vm.controlCenterOpen) ControlCenter(vm, data)
+                com.hrslauncher.ui.home.IncomingCallBanner(vm)
                 ToastHost(vm.toast, vm::clearToast)
             }
         }

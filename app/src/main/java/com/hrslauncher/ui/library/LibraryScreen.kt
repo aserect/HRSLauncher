@@ -251,7 +251,7 @@ fun LibraryScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                     },
                     PsMenuItem("Close Game", Icons.Filled.Close) {
                         close()
-                        vm.closeGame(g)
+                        vm.closeGame(g, activity)
                     },
                     PsMenuItem("App Info", Icons.Filled.Info) {
                         close()

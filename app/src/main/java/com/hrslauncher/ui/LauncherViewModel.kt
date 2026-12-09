@@ -23,6 +23,7 @@ import com.hrslauncher.data.AppInfo
 import com.hrslauncher.data.Category
 import com.hrslauncher.data.GameEntry
 import com.hrslauncher.data.Online
+import com.hrslauncher.data.Shizuku
 import com.hrslauncher.data.OnlineAccount
 import com.hrslauncher.data.GameSession
 import com.hrslauncher.data.InstallEvent
@@ -447,6 +448,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun onBackground(changingConfigurations: Boolean) {
         if (changingConfigurations) return
         heartbeat?.cancel()
+        callWatch?.cancel()
         val library = data.value
         viewModelScope.launch(Dispatchers.IO) { LibraryBackups.exportIfChanged(ctx, library) }
         val ready = (Updater.state.value as? UpdateState.Ready)?.info ?: return
@@ -528,8 +530,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Home button pressed while HRSLauncher is the device's home app: go back to the Home screen. */
     fun onHomeButton() {
-        controlCenterOpen = false
-        if (activeProfileId != null && current != Screen.Boot && current != Screen.Profiles && current != Screen.Home) resetTo(Screen.Home)
+        // like the PS button: the quick menu opens over wherever you are
+        if (activeProfileId != null && current != Screen.Boot && current != Screen.Profiles && !OpenOverlays.any && !KeyboardFlag.open) controlCenterOpen = true
     }
 
     /** True when HRSLauncher is the device's home screen. */
@@ -690,16 +692,57 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * "Close Game": stops the game or app if it's running in the background (it starts fresh next
-     * time). Android only lets launchers stop apps that aren't on screen, which is the case here.
+     * "Close Game". Android only lets the system really stop another app, so: with Shizuku (a free
+     * helper app) running, HRSLauncher force-stops the game itself. Without it, the game's App Info
+     * page opens so you can press Force stop.
      */
-    fun closeGame(game: GameEntry) {
-        val am = ctx.getSystemService(android.app.ActivityManager::class.java)
-        runCatching { am.killBackgroundProcesses(game.packageName) }
+    fun closeGame(game: GameEntry, activity: Activity? = null) {
         // if HRSLauncher was timing it, that play session ends now
         if (data.value.session?.gameId == game.id) onForeground()
-        showToast("Closed ${game.name}.")
+        val pkg = game.packageName
+        when (Shizuku.state()) {
+            Shizuku.State.READY -> {
+                viewModelScope.launch {
+                    val ok = Shizuku.forceStop(pkg)
+                    showToast(if (ok) "Closed ${game.name}." else "Couldn't close ${game.name}.")
+                }
+                return
+            }
+            Shizuku.State.NO_PERMISSION -> {
+                Shizuku.ask()
+                showToast("Allow HRSLauncher in Shizuku, then press Close Game again.")
+                return
+            }
+            Shizuku.State.MISSING -> Unit
+        }
+        runCatching { ctx.getSystemService(android.app.ActivityManager::class.java).killBackgroundProcesses(pkg) }
+        val a = activity
+        if (a != null) {
+            runCatching { a.startActivity(InstalledApps.detailsIntent(pkg)) }
+            showToast("Press Force stop to close ${game.name}. (Install Shizuku to close games in one press.)")
+        } else showToast("Closed ${game.name} if it was asleep. Install Shizuku to close games in one press.")
     }
+
+    /** The game the quick menu offers to resume: the one being played, else the last one played. */
+    fun quickGame(d: LauncherData = data.value): GameEntry? {
+        val p = activeProfile(d) ?: return null
+        val playing = d.session?.gameId?.let { id -> p.games.find { it.id == id } }
+        return playing ?: p.games.filter { it.lastPlayedAt > 0 }.maxByOrNull { it.lastPlayedAt }
+    }
+
+    /** Goes back into a game that's still open (its app is brought to the front, not restarted). */
+    fun resumeGame(activity: Activity, game: GameEntry) {
+        val intent = InstalledApps.launchIntent(ctx, game.packageName)
+        if (intent == null) { launch(activity, game); return }
+        val pid = activeProfileId ?: return
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        repo.startSession(pid, game.id)
+        onlineDo { Online.setPlaying(it, game) }
+        if (data.value.settings.returnAfterPlaying && returnReady) SessionWatcherService.start(ctx, game.packageName, game.name, System.currentTimeMillis())
+        try { activity.startActivity(intent) } catch (e: Exception) { repo.clearSession(); showToast("Couldn't open ${game.name}.") }
+    }
+
+    private var callWatch: kotlinx.coroutines.Job? = null
 
     // ---- HRS Online ----
 
@@ -714,7 +757,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** While HRSLauncher is open, tells friends you're online every 2 minutes. */
     private fun startHeartbeat() {
         heartbeat?.cancel()
+        callWatch?.cancel()
         if (data.value.settings.account == null) return
+        // a friend calling you shows up within a few seconds while HRSLauncher is open
+        callWatch = viewModelScope.launch {
+            while (true) {
+                data.value.settings.account?.let { runCatching { com.hrslauncher.data.VoiceChat.checkIncoming(it) } }
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
         heartbeat = viewModelScope.launch {
             while (true) {
                 data.value.settings.account?.let { acct -> runCatching { if (data.value.session == null) Online.setPlaying(acct, null) else Online.ping(acct) } }
@@ -815,6 +866,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun removeGame(game: GameEntry) {
         val pid = activeProfileId ?: return
         repo.removeGame(pid, game.id)
+        // gone from your HRS Online profile too
+        onlineDo { Online.removeGame(it, game.id) }
         showToast("${game.name} was removed from your library.")
     }
 

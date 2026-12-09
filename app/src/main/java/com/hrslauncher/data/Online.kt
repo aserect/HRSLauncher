@@ -303,6 +303,14 @@ object Online {
         }
     }
 
+    /** Takes a game off your profile completely: its hours and its activity. */
+    suspend fun removeGame(acct: OnlineAccount, gameId: String) = withContext(Dispatchers.IO) {
+        query(acct, "users/${acct.uid}", "activity", Triple("gameId", "EQUAL", gameId), limit = 300).forEach {
+            delete(acct, "users/${acct.uid}/activity/${docId(it)}")
+        }
+        delete(acct, "users/${acct.uid}/games/$gameId")
+    }
+
     // ---------------- friends ----------------
 
     private val names = HashMap<String, String>()
@@ -358,6 +366,53 @@ object Online {
     suspend fun friendActivity(acct: OnlineAccount, uid: String): List<OnlineActivity> = withContext(Dispatchers.IO) {
         query(acct, "users/$uid", "activity", orderBy = "at", limit = 30).map {
             OnlineActivity(fieldStr(it, "name") ?: "?", fieldLong(it, "ms") ?: 0, fieldTime(it, "at") ?: 0)
+        }
+    }
+
+    // ---------------- voice calls (signalling only; the audio goes straight between the two devices) ----------------
+
+    data class CallInfo(val from: String, val to: String, val state: String, val offer: String?, val answer: String?, val at: Long?)
+    data class Candidate(val id: String, val candidate: String, val sdpMid: String?, val sdpMLineIndex: Int)
+
+    suspend fun friendIds(acct: OnlineAccount): List<String> = withContext(Dispatchers.IO) { list(acct, "users/${acct.uid}/friends").map { docId(it) } }
+
+    suspend fun nameOf(acct: OnlineAccount, uid: String): String = withContext(Dispatchers.IO) { usernameOf(acct, uid) }
+
+    suspend fun call(acct: OnlineAccount, friend: String): CallInfo? = withContext(Dispatchers.IO) {
+        getDoc("calls/${chatId(acct.uid, friend)}", acct)?.let {
+            CallInfo(fieldStr(it, "from") ?: "", fieldStr(it, "to") ?: "", fieldStr(it, "state") ?: "", fieldStr(it, "offer"), fieldStr(it, "answer"), fieldTime(it, "at"))
+        }
+    }
+
+    /** Clears the network addresses left from an earlier call (before a new one starts). */
+    suspend fun clearCandidates(acct: OnlineAccount, friend: String) = withContext(Dispatchers.IO) {
+        val id = chatId(acct.uid, friend)
+        for (side in listOf("callerCandidates", "calleeCandidates")) {
+            runCatching { list(acct, "calls/$id/$side").forEach { delete(acct, "calls/$id/$side/${docId(it)}") } }
+        }
+    }
+
+    /** Rings [friend] with an offer. */
+    suspend fun startCall(acct: OnlineAccount, friend: String, offer: String) = withContext(Dispatchers.IO) {
+        val id = chatId(acct.uid, friend)
+        set(acct, "calls/$id", "from" to acct.uid, "to" to friend, "state" to "ringing", "offer" to offer, "answer" to null, "at" to Instant.now())
+    }
+
+    suspend fun answerCall(acct: OnlineAccount, friend: String, answer: String) = withContext(Dispatchers.IO) {
+        http("PATCH", "$DOCS/calls/${chatId(acct.uid, friend)}?updateMask.fieldPaths=answer&updateMask.fieldPaths=state", fields("answer" to answer, "state" to "active"), token(acct))
+    }
+
+    suspend fun endCall(acct: OnlineAccount, friend: String) = withContext(Dispatchers.IO) {
+        runCatching { http("PATCH", "$DOCS/calls/${chatId(acct.uid, friend)}?updateMask.fieldPaths=state", fields("state" to "ended"), token(acct)) }
+    }
+
+    suspend fun addCandidate(acct: OnlineAccount, friend: String, side: String, candidate: String, sdpMid: String?, index: Int) = withContext(Dispatchers.IO) {
+        add(acct, "calls/${chatId(acct.uid, friend)}/$side", "candidate" to candidate, "sdpMid" to sdpMid, "sdpMLineIndex" to index)
+    }
+
+    suspend fun candidates(acct: OnlineAccount, friend: String, side: String): List<Candidate> = withContext(Dispatchers.IO) {
+        list(acct, "calls/${chatId(acct.uid, friend)}/$side").map {
+            Candidate(docId(it), fieldStr(it, "candidate") ?: "", fieldStr(it, "sdpMid"), (fieldLong(it, "sdpMLineIndex") ?: 0).toInt())
         }
     }
 

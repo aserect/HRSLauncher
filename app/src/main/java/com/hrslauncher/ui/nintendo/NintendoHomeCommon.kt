@@ -100,7 +100,7 @@ fun NintendoHomeOverlays(
                 },
                 PsMenuItem("Close Game", Icons.Filled.Close) {
                     close()
-                    vm.closeGame(game)
+                    vm.closeGame(game, activity)
                 },
                 PsMenuItem("App Info", Icons.Filled.Info) {
                     close()
