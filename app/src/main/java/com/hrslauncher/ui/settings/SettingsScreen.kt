@@ -1,5 +1,6 @@
 package com.hrslauncher.ui.settings
 
+import kotlin.math.roundToInt
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -302,6 +304,16 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
             SettingsRow(Icons.AutoMirrored.Filled.VolumeUp, "Navigation Sounds", if (settings.sounds) "On" else "Off") {
                 vm.updateSettings { it.copy(sounds = !it.sounds) }
                 UiSounds.enabled = !settings.sounds
+            }
+            SettingsRow(Icons.Filled.MusicNote, "Game Jingles", if (settings.jingles) "On" else "Off",
+                subtitle = "A short sound when you land on a game, like the 3DS. Add one in a game's Customize") {
+                vm.updateSettings { it.copy(jingles = !it.jingles) }
+            }
+            if (settings.jingles) {
+                SettingsRow(Icons.Filled.MusicNote, "Jingle Volume", "${(settings.jingleVolume * 100).roundToInt()}%") {
+                    // 25 -> 50 -> 75 -> 100 -> 25
+                    vm.updateSettings { it.copy(jingleVolume = if (it.jingleVolume >= 0.99f) 0.25f else ((it.jingleVolume * 4).roundToInt() + 1) / 4f) }
+                }
             }
             SettingsRow(Icons.Filled.Schedule, "24-Hour Clock", if (settings.use24h) "On" else "Off") {
                 vm.updateSettings { it.copy(use24h = !it.use24h) }

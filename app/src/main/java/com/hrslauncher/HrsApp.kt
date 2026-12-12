@@ -1,6 +1,7 @@
 package com.hrslauncher
 
 import android.app.Application
+import com.hrslauncher.data.Jingles
 import com.hrslauncher.data.LauncherRepository
 import com.hrslauncher.data.Updater
 import com.hrslauncher.ui.components.UiSounds
@@ -13,6 +14,7 @@ class HrsApp : Application() {
         super.onCreate()
         repository = LauncherRepository(this)
         UiSounds.init(this)
+        Jingles.init(this)
         Updater.schedule(this)
     }
 }

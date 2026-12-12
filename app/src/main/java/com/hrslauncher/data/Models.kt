@@ -33,6 +33,8 @@ data class GameEntry(
     val hiddenOnline: Boolean = false,
     /** Font file (.ttf/.otf) for the game's name when it's shown as text instead of a title picture. */
     val titleFont: String? = null,
+    /** Music played while this game is selected on the home menu: an audio file or a video (its sound is used). */
+    val jingle: String? = null,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
     @Transient val resolvedFor: String? = null,
 ) {
@@ -54,7 +56,7 @@ data class GameEntry(
     val modelPath: String? get() = art["SHOWCASE"]?.model
 
     /** Every picture or model file this game owns, so they can be cleaned up when replaced. */
-    val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath, titleFont) +
+    val files: Set<String> get() = (listOfNotNull(iconPath, backgroundPath, titlePath, titleFont, jingle) +
         art.values.flatMap { listOfNotNull(it.icon, it.background, it.title, it.model) }).toSet()
 }
 
@@ -174,6 +176,10 @@ data class LauncherSettings(
     val account: OnlineAccount? = null,
     /** Your own boot animation: a video played when HRSLauncher starts. Null = the UI's own. */
     val bootVideo: String? = null,
+    /** Play each game's jingle while it's selected on the home menu. */
+    val jingles: Boolean = true,
+    /** Jingle loudness, 0..1. */
+    val jingleVolume: Float = 0.7f,
 )
 
 @Serializable

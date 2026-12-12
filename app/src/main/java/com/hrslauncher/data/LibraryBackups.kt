@@ -233,7 +233,10 @@ object LibraryBackups {
             profiles = data.profiles.map { p ->
                 p.copy(
                     avatarPath = fix(p.avatarPath),
-                    games = p.games.map { g -> g.copy(iconPath = fix(g.iconPath), backgroundPath = fix(g.backgroundPath)) },
+                    games = p.games.map { g -> g.copy(
+                            iconPath = fix(g.iconPath), backgroundPath = fix(g.backgroundPath),
+                            titlePath = fix(g.titlePath), titleFont = fix(g.titleFont), jingle = fix(g.jingle),
+                        ) },
                 )
             },
         )

@@ -534,6 +534,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         if (activeProfileId != null && current != Screen.Boot && current != Screen.Profiles && !OpenOverlays.any && !KeyboardFlag.open) controlCenterOpen = true
     }
 
+    /** The game now selected on a home or library screen (null = something else is), for its jingle. */
+    fun hoverGame(game: GameEntry?) = com.hrslauncher.data.Jingles.want(game?.jingle)
+
     /** True when HRSLauncher is the device's home screen. */
     fun isHomeApp(): Boolean {
         val i = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
@@ -542,8 +545,37 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun finishBoot() {
         UiSounds.start()
+        // Unlocked after the screen turned off: straight back to the same user's Home.
+        val back = relockProfile?.takeIf { id -> data.value.profiles.any { it.id == id } }
+        relockProfile = null
+        relocked = false
+        if (back != null) {
+            activeProfileId = back
+            resetTo(Screen.Home)
+            return
+        }
         // With no users yet the welcome screen comes first: Add User, or Restore Backup after a reinstall.
         resetTo(Screen.Profiles)
+    }
+
+    /** Who was signed in when the screen turned off; unlocking takes them back to their Home. */
+    private var relockProfile: String? = null
+
+    /** True while the lock screen is showing because the screen turned off (skips the boot video). */
+    var relocked by mutableStateOf(false)
+        private set
+
+    /**
+     * The device's screen turned off: with a lock screen set up, HRSLauncher locks itself, so the
+     * passcode is needed again (like a console waking from sleep).
+     */
+    fun lockNow() {
+        if (!data.value.settings.lockScreen.active || current == Screen.Boot) return
+        relockProfile = activeProfileId ?: relockProfile
+        activeProfileId = null
+        relocked = true
+        confirmExit = false
+        resetTo(Screen.Boot)
     }
 
     fun selectProfile(id: String) {
@@ -592,6 +624,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun goHome() {
         if (activeProfileId != null) resetTo(Screen.Home) else resetTo(Screen.Profiles)
+    }
+
+    /** Touch (the handle at the top, or pulling down from the top): opens the quick menu, never closes it. */
+    fun openQuickMenuByTouch() {
+        if (activeProfileId == null || current == Screen.Boot || current == Screen.Profiles ||
+            controlCenterOpen || OpenOverlays.any || KeyboardFlag.open
+        ) return
+        UiSounds.select()
+        controlCenterOpen = true
     }
 
     fun toggleControlCenter() {
@@ -902,6 +943,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
         return try {
             activity.startActivity(intent)
+            com.hrslauncher.data.Jingles.setForeground(false)   // quiet at once, don't wait for onStop
             true
         } catch (e: Exception) {
             repo.clearSession()

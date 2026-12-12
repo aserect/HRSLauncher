@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MusicOff
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Wallpaper
@@ -35,6 +38,7 @@ import com.hrslauncher.ui.theme.UiTemplate
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +111,10 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     // font for the game's name when it shows as text (no title picture)
     var titleFont by remember { mutableStateOf(game.titleFont) }
     var hiddenOnline by remember { mutableStateOf(game.hiddenOnline) }
+    // music played while the game is selected on the home menu
+    var jingle by remember { mutableStateOf(game.jingle) }
+    fun stopPreview() = com.hrslauncher.data.Jingles.preview(null)
+    DisposableEffect(Unit) { onDispose { com.hrslauncher.data.Jingles.preview(null) } }
     var confirmRemove by remember { mutableStateOf(false) }
 
     fun pick(kind: String, uri: Uri) {
@@ -116,6 +124,13 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                 "bg" -> ImageStore.importCover(ctx, uri, "bg")
                 "title" -> ImageStore.importFit(ctx, uri, 1600, 640, "title")
                 "font" -> ImageStore.importFont(ctx, uri) ?: run { vm.showToast("Pick a .ttf or .otf font file."); return@launch }
+                "jingle" -> {
+                    val hasSound = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.hrslauncher.data.Jingles.hasAudio(ctx, uri) }
+                    if (!hasSound) { vm.showToast("That file has no sound. Pick a song, sound or video with audio."); return@launch }
+                    val ext = ImageStore.extensionOf(ctx, uri).ifBlank { "audio" }
+                    ImageStore.importFile(ctx, uri, "jingle", ext, maxBytes = 200L * 1024 * 1024)
+                        ?: run { vm.showToast("Couldn't use that file (it may be over 200 MB)."); return@launch }
+                }
                 else -> {
                     val ext = ImageStore.extensionOf(ctx, uri)
                     if (ext != "glb" && ext != "gltf") { vm.showToast("Pick a .glb 3D model file."); return@launch }
@@ -128,6 +143,11 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             }
             imported += path
             if (kind == "font") { titleFont = path; return@launch }
+            if (kind == "jingle") {
+                jingle = path
+                com.hrslauncher.data.Jingles.preview(path)
+                return@launch
+            }
             edit {
                 when (kind) {
                     "icon" -> it.copy(icon = path)
@@ -144,14 +164,17 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     val titlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("title", uri) }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("model", uri) }
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("font", uri) }
+    val jinglePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pick("jingle", uri) }
     val imagesOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
     fun cancel() {
+        stopPreview()
         imported.forEach(ImageStore::delete)
         vm.back()
     }
 
     fun save() {
+        stopPreview()
         val shared = sets[""] ?: ArtSet()
         val perUi = sets.filterKeys { it.isNotEmpty() }.filterValues { !it.isEmpty }
         val updated = game.copy(
@@ -162,6 +185,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             titlePath = shared.title,
             art = perUi,
             titleFont = titleFont,
+            jingle = jingle,
             hiddenOnline = hiddenOnline,
             category = category,
         )
@@ -324,6 +348,29 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     Spacer(Modifier.width(18.u))
                     PsPillButton("Normal Font", { titleFont = null }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
+                FieldLabel("Jingle (plays once when you land on the game)" + if (jingle != null) "  (added)" else "")
+                Row {
+                    PsPillButton("Choose Audio or Video", { jinglePicker.launch(arrayOf("audio/*", "video/*", "application/ogg")) }, icon = Icons.Filled.MusicNote, width = 380, height = 72, textSize = 26)
+                    Spacer(Modifier.width(18.u))
+                    if (jingle != null) {
+                        PsPillButton(
+                            "Play",
+                            {
+                                // a jingle is short: Play always starts it again from the top
+                                com.hrslauncher.data.Jingles.preview(null)
+                                com.hrslauncher.data.Jingles.preview(jingle)
+                            },
+                            icon = Icons.Filled.PlayArrow, width = 200, height = 72, textSize = 26,
+                        )
+                        Spacer(Modifier.width(18.u))
+                    }
+                    PsPillButton("No Jingle", { stopPreview(); jingle = null }, icon = Icons.Filled.MusicOff, width = 260, height = 72, textSize = 26)
+                }
+                Text(
+                    "Like the 3DS: a short sound when the game is selected. Any audio or video works (mp3, ogg, m4a, wav, mp4...); only its sound plays, cut off after 8 seconds.",
+                    style = psStyle(20, color = Ps.TextDim),
+                    modifier = Modifier.padding(top = 10.u),
+                )
                 if (target == UiTemplate.SHOWCASE.name) {
                     FieldLabel("3D Model (.glb), spins above the title" + if (cur.model != null) "  (added)" else "")
                     Row {

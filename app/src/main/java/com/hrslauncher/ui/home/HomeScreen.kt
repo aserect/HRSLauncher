@@ -169,6 +169,7 @@ fun HomeScreen(vm: LauncherViewModel, data: LauncherData) {
     var selectedKey by remember(tab) { mutableStateOf(vm.homeSelection[tab] ?: items.first().key) }
     val selected = items.firstOrNull { it.key == selectedKey } ?: items.first()
     LaunchedEffect(selected.key, tab) { vm.homeSelection[tab] = selected.key }
+    LaunchedEffect(selected, tab) { vm.hoverGame((selected as? RowItem.Game)?.entry) }
 
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }

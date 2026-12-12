@@ -193,7 +193,7 @@ fun LibraryScreen(vm: LauncherViewModel, data: LauncherData, category: Category)
                         name = g.name,
                         modifier = (if (g.id == games.first().id) Modifier.focusRequester(firstFocus) else Modifier)
                             .rememberFocus(memory, g.id)
-                            .onFocusChanged { if (it.isFocused) vm.libraryFocus[category] = g.id },
+                            .onFocusChanged { if (it.isFocused) { vm.libraryFocus[category] = g.id; vm.hoverGame(g) } },
                         onClick = { launch(g) },
                         onOptions = { menuFor = g },
                         dimName = !ok,

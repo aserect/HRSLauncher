@@ -1,6 +1,9 @@
 package com.hrslauncher
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -34,6 +37,13 @@ import kotlin.math.max
 class MainActivity : ComponentActivity() {
     private val vm: LauncherViewModel by viewModels()
 
+    /** The device's screen turned off (power button or timeout): lock HRSLauncher again. */
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) vm.lockNow()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Only ever keep one launcher screen alive (e.g. if Android started a second copy).
@@ -47,6 +57,9 @@ class MainActivity : ComponentActivity() {
         }
         hideSystemBars()
         com.hrslauncher.data.VoiceChat.init(this)
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         // Don't let Android show an old screenshot of the launcher while it reopens: if it was taken
         // halfway through a screen change, two screens show on top of each other until it redraws.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
@@ -86,6 +99,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.hrslauncher.data.Jingles.setForeground(true)
         // Coming back from a launched game (Back, or reopened by the session watcher) lands here.
         vm.onForeground()
     }
@@ -102,7 +116,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.hrslauncher.data.Jingles.setForeground(false)
         vm.onBackground(isChangingConfigurations)
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOff) }
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

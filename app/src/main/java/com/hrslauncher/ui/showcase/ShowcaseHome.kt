@@ -146,6 +146,7 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
     var selectedKey by remember { mutableStateOf(vm.homeSelection[Category.GAME]?.takeIf { it in keys } ?: keys.first()) }
     val selected = selectedKey.takeIf { it in keys } ?: keys.first()
     LaunchedEffect(selected) { vm.homeSelection[Category.GAME] = selected }
+    LaunchedEffect(selected, games) { vm.hoverGame(games.firstOrNull { it.id == selected }) }
     val game = games.firstOrNull { it.id == selected }
 
     val requesters = remember { mutableMapOf<String, FocusRequester>() }

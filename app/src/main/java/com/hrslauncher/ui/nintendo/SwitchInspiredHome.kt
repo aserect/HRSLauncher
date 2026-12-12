@@ -163,6 +163,7 @@ fun SwitchInspiredHome(vm: LauncherViewModel, data: LauncherData) {
     var selectedKey by remember { mutableStateOf(vm.homeSelection[Category.GAME] ?: cards.first().key) }
     val selected = cards.firstOrNull { it.key == selectedKey } ?: cards.first()
     LaunchedEffect(selected.key) { vm.homeSelection[Category.GAME] = selected.key }
+    LaunchedEffect(selected) { vm.hoverGame((selected as? Card.Game)?.entry) }
 
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }

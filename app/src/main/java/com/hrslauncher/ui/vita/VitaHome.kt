@@ -252,7 +252,7 @@ fun VitaHome(vm: LauncherViewModel, data: LauncherData) {
                                 slot = slot,
                                 installed = b.game == null || isInstalled(b.game),
                                 requester = requester(b.key),
-                                onFocused = { lastFocus = b.key },
+                                onFocused = { lastFocus = b.key; vm.hoverGame(b.game) },
                                 onClick = { activate(b) },
                                 onOptions = { b.game?.let { state.menuFor = it } },
                                 onEdge = { down ->

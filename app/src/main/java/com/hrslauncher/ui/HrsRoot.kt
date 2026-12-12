@@ -78,6 +78,13 @@ fun HrsRoot(vm: LauncherViewModel) {
     val activity = LocalContext.current.findActivity()
 
     LaunchedEffect(data.settings.sounds) { UiSounds.enabled = data.settings.sounds }
+    LaunchedEffect(data.settings.jingles, data.settings.jingleVolume) {
+        com.hrslauncher.data.Jingles.enabled = data.settings.jingles
+        com.hrslauncher.data.Jingles.volume = data.settings.jingleVolume
+    }
+    // Jingles only play on screens that show games, and never under the quick menu.
+    val onGameScreen = (vm.current == Screen.Home || vm.current is Screen.Library) && !vm.controlCenterOpen
+    LaunchedEffect(onGameScreen) { com.hrslauncher.data.Jingles.setOnHome(onGameScreen) }
 
     // Registered first so every screen/overlay BackHandler takes priority over it.
     BackHandler {
@@ -116,6 +123,8 @@ fun HrsRoot(vm: LauncherViewModel) {
         (providedKeys - liveKeys).forEach(savedStates::removeState)
         providedKeys.retainAll(liveKeys)
     }
+    val quickByTouch = vm.activeProfileId != null && vm.current != Screen.Boot && vm.current != Screen.Profiles &&
+        !vm.controlCenterOpen && keyboard.request == null
     ProvideUiScale {
         CompositionLocalProvider(
             LocalHrsKeyboard provides keyboard,
@@ -130,6 +139,8 @@ fun HrsRoot(vm: LauncherViewModel) {
                     .fillMaxSize()
                     .background(palette.background)
                     .onFocusChanged { FocusFallback.rootHasFocus = it.hasFocus }
+                    // Touch: pulling down from the top of the screen opens the quick menu.
+                    .then(if (quickByTouch) com.hrslauncher.ui.home.pullDownFromTop(vm::openQuickMenuByTouch) else Modifier)
             ) {
                 FocusCatcher()
                 // The custom picture or video background is drawn once, here, behind every screen.
@@ -161,7 +172,7 @@ fun HrsRoot(vm: LauncherViewModel) {
                           var videoDone by remember { mutableStateOf(false) }
                           val bootVideo = data.settings.bootVideo?.takeIf { java.io.File(it).exists() }
                           when {
-                            bootVideo != null && !videoDone -> com.hrslauncher.ui.boot.BootVideo(bootVideo) {
+                            bootVideo != null && !videoDone && !vm.relocked -> com.hrslauncher.ui.boot.BootVideo(bootVideo) {
                                 videoDone = true
                                 if (!data.settings.lockScreen.active) vm.finishBoot()
                             }
@@ -195,7 +206,6 @@ fun HrsRoot(vm: LauncherViewModel) {
                     }
                 }
 
-                HrsKeyboardHost(keyboard)
                 ApkFlowOverlay(vm)
                 ReturnSetupDialog(vm)
                 // Waits for a calm moment: past the lock and user screens (where A is being pressed to
@@ -259,6 +269,10 @@ fun HrsRoot(vm: LauncherViewModel) {
                     )
                 }
                 if (vm.controlCenterOpen) ControlCenter(vm, data)
+                // Touch: a handle at the top (tap or pull down) opens the quick menu.
+                if (quickByTouch) com.hrslauncher.ui.home.QuickMenuHandle(vm::openQuickMenuByTouch)
+                // Drawn after the quick menu and its chat window, so it's never hidden behind them.
+                HrsKeyboardHost(keyboard)
                 com.hrslauncher.ui.home.IncomingCallBanner(vm)
                 ToastHost(vm.toast, vm::clearToast)
             }
