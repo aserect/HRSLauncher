@@ -1,0 +1,107 @@
+package com.hrslauncher.data
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/**
+ * Game art from the web for Customize: square icons, wide backgrounds ("heroes") and logos with a
+ * transparent background, found by the game's name on SteamGridDB (free artwork made for launchers).
+ */
+object WebArt {
+    private const val TAG = "WebArt"
+    private const val API = "https://www.steamgriddb.com/api/v2"
+    private const val KEY = "d11d50414411b197d2a0ee6dc6d6a4d5"
+    private val json = Json { ignoreUnknownKeys = true }
+
+    enum class Kind(val path: String, val query: String) {
+        ICON("icons", "mimes=image/png&types=static"),
+        BACKGROUND("heroes", "mimes=image/png,image/jpeg&types=static"),
+        TITLE("logos", "mimes=image/png&types=static"),
+    }
+
+    /** A game SteamGridDB knows. */
+    data class Match(val id: Int, val name: String)
+
+    /** One picture: [thumb] to show in the list, [full] to download when it's picked. */
+    data class Art(val thumb: String, val full: String, val width: Int, val height: Int)
+
+    /** Games whose name matches [name], best match first (a few, so the right one can be picked). */
+    suspend fun search(name: String): List<Match> = withContext(Dispatchers.IO) {
+        val term = name.trim()
+        if (term.isEmpty()) return@withContext emptyList()
+        val body = get("$API/search/autocomplete/" + URLEncoder.encode(term, "UTF-8").replace("+", "%20")) ?: return@withContext emptyList()
+        body["data"]?.jsonArray?.mapNotNull { e ->
+            val o = e.jsonObject
+            val id = o["id"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            Match(id, o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null)
+        }.orEmpty().take(6)
+    }
+
+    /** Pictures of one kind for a game (up to 40, no adult or joke ones). */
+    suspend fun art(gameId: Int, kind: Kind): List<Art> = withContext(Dispatchers.IO) {
+        val body = get("$API/${kind.path}/game/$gameId?${kind.query}&nsfw=false&humor=false") ?: return@withContext emptyList()
+        body["data"]?.jsonArray?.mapNotNull { e ->
+            val o = e.jsonObject
+            if (o["nsfw"]?.jsonPrimitive?.booleanOrNull == true) return@mapNotNull null
+            val url = o["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val thumb = o["thumb"]?.jsonPrimitive?.content ?: url
+            // .ico icons can't be decoded on Android: their PNG preview is 256 px, big enough for an icon
+            val full = if (url.endsWith(".ico", ignoreCase = true)) thumb else url
+            Art(thumb, full, o["width"]?.jsonPrimitive?.intOrNull ?: 0, o["height"]?.jsonPrimitive?.intOrNull ?: 0)
+        }.orEmpty().take(40)
+    }
+
+    /** Downloads a picture into the cache; the caller imports it, then deletes the file. */
+    suspend fun download(context: Context, url: String): File? = withContext(Dispatchers.IO) {
+        val file = File(context.cacheDir, "webart_${System.nanoTime()}")
+        try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 10_000; c.readTimeout = 20_000
+            c.setRequestProperty("User-Agent", "HRSLauncher")
+            if (c.responseCode !in 200..299) return@withContext null
+            var total = 0L
+            c.inputStream.use { input ->
+                file.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > 40L * 1024 * 1024) { file.delete(); return@withContext null }
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            file
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't download $url", e)
+            file.delete()
+            null
+        }
+    }
+
+    private fun get(url: String): JsonObject? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 15_000
+        c.setRequestProperty("Authorization", "Bearer $KEY")
+        c.setRequestProperty("User-Agent", "HRSLauncher")
+        if (c.responseCode in 200..299) json.parseToJsonElement(c.inputStream.bufferedReader().readText()).jsonObject
+        else { Log.w(TAG, "HTTP ${c.responseCode} for $url"); null }
+    } catch (e: Exception) {
+        Log.w(TAG, "Request failed: $url", e)
+        null
+    }
+}

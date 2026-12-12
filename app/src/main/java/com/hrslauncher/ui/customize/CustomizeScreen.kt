@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.hrslauncher.data.Category
 import com.hrslauncher.data.ImageStore
+import com.hrslauncher.data.WebArt
 import com.hrslauncher.data.InstalledApps
 import com.hrslauncher.data.LauncherData
 import com.hrslauncher.ui.LauncherViewModel
@@ -154,6 +155,55 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     "bg" -> it.copy(background = path)
                     "title" -> it.copy(title = path)
                     else -> it.copy(model = path)
+                }
+            }
+        }
+    }
+
+    // ---------- pictures from the web (SteamGridDB), found by the game's name ----------
+    var searchName by remember { mutableStateOf(game.name.ifBlank { defaultName }) }
+    var matches by remember { mutableStateOf<List<WebArt.Match>?>(null) }
+    var matchIdx by remember { mutableStateOf(0) }
+    var webArt by remember { mutableStateOf<Map<WebArt.Kind, List<WebArt.Art>>>(emptyMap()) }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(searchName) {
+        matches = null
+        matchIdx = 0
+        matches = WebArt.search(searchName)
+    }
+    val match = matches?.getOrNull(matchIdx)
+    LaunchedEffect(match?.id) {
+        webArt = emptyMap()
+        val m = match ?: return@LaunchedEffect
+        WebArt.Kind.entries.forEach { k -> launch { val list = WebArt.art(m.id, k); webArt = webArt + (k to list) } }
+    }
+    val webActive = match != null
+
+    fun useWeb(kind: WebArt.Kind, art: WebArt.Art) {
+        if (downloading != null) return
+        downloading = art.full
+        scope.launch {
+            val file = WebArt.download(ctx, art.full)
+            val path = file?.let { f ->
+                val uri = Uri.fromFile(f)
+                when (kind) {
+                    WebArt.Kind.ICON -> ImageStore.importSquare(ctx, uri, 512, "icon")
+                    WebArt.Kind.BACKGROUND -> ImageStore.importCover(ctx, uri, "bg")
+                    WebArt.Kind.TITLE -> ImageStore.importFit(ctx, uri, 1600, 640, "title")
+                }
+            }
+            file?.delete()
+            downloading = null
+            if (path == null) {
+                vm.showToast("Couldn't get that picture. Check your internet connection.")
+                return@launch
+            }
+            imported += path
+            edit {
+                when (kind) {
+                    WebArt.Kind.ICON -> it.copy(icon = path)
+                    WebArt.Kind.BACKGROUND -> it.copy(background = path)
+                    WebArt.Kind.TITLE -> it.copy(title = path)
                 }
             }
         }
@@ -324,24 +374,46 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     style = psStyle(20, color = Ps.TextDim),
                     modifier = Modifier.padding(top = 10.u),
                 )
+                FieldLabel("Pictures From the Web")
+                val searched = searchName.trim()
+                Text(
+                    when {
+                        matches == null -> "Searching for \"$searched\"…"
+                        matches!!.isEmpty() -> "Nothing found for \"$searched\". Fix the Name above if it's spelled differently, then Search Again."
+                        else -> "Pick a picture under Icon, Background Art or Title Image below. Wrong game? Choose the right one:"
+                    },
+                    style = psStyle(20, color = Ps.TextDim),
+                )
+                Spacer(Modifier.height(14.u))
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.u, horizontal = 4.u)) {
+                    matches?.forEachIndexed { i, m ->
+                        PsSegment(m.name, i == matchIdx, { matchIdx = i })
+                        Spacer(Modifier.width(14.u))
+                    }
+                    PsSegment("Search Again", false, { searchName = name.ifBlank { defaultName } })
+                }
+                Text("Art from SteamGridDB.", style = psStyle(18, color = Ps.TextDim), modifier = Modifier.padding(top = 8.u))
                 FieldLabel("Icon" + if (cur.icon != null || (!forUi && iconPath != null)) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Image", { iconPicker.launch(imagesOnly) }, icon = Icons.Filled.Image, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
                     PsPillButton(if (forUi) "Use Shared" else "Use App Icon", { edit { it.copy(icon = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
+                WebArtRow(WebArt.Kind.ICON, webArt[WebArt.Kind.ICON], webActive, downloading) { useWeb(WebArt.Kind.ICON, it) }
                 FieldLabel("Background Art" + if (cur.background != null) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Image", { bgPicker.launch(imagesOnly) }, icon = Icons.Filled.Wallpaper, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
                     PsPillButton(defaultLabel, { edit { it.copy(background = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
+                WebArtRow(WebArt.Kind.BACKGROUND, webArt[WebArt.Kind.BACKGROUND], webActive, downloading) { useWeb(WebArt.Kind.BACKGROUND, it) }
                 FieldLabel("Title Image (logo)" + if (cur.title != null) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Image", { titlePicker.launch(imagesOnly) }, icon = Icons.Filled.Title, width = 300, height = 72, textSize = 26)
                     Spacer(Modifier.width(18.u))
                     PsPillButton(if (forUi) "Use Shared" else "No Title Image", { edit { it.copy(title = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                 }
+                WebArtRow(WebArt.Kind.TITLE, webArt[WebArt.Kind.TITLE], webActive, downloading) { useWeb(WebArt.Kind.TITLE, it) }
                 FieldLabel("Title Font (used when there's no title image)" + if (titleFont != null) "  (custom)" else "")
                 Row {
                     PsPillButton("Choose Font", { fontPicker.launch(arrayOf("*/*")) }, icon = Icons.Filled.Title, width = 300, height = 72, textSize = 26)
