@@ -311,8 +311,9 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
             }
             if (settings.jingles) {
                 SettingsRow(Icons.Filled.MusicNote, "Jingle Volume", "${(settings.jingleVolume * 100).roundToInt()}%") {
-                    // 25 -> 50 -> 75 -> 100 -> 25
-                    vm.updateSettings { it.copy(jingleVolume = if (it.jingleVolume >= 0.99f) 0.25f else ((it.jingleVolume * 4).roundToInt() + 1) / 4f) }
+                    // 25 → 50 → 75 → 100 → 150 → 200 → back to 25
+                    val steps = listOf(0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f)
+                    vm.updateSettings { s -> s.copy(jingleVolume = steps.firstOrNull { it > s.jingleVolume + 0.01f } ?: steps.first()) }
                 }
             }
             SettingsRow(Icons.Filled.Schedule, "24-Hour Clock", if (settings.use24h) "On" else "Off") {

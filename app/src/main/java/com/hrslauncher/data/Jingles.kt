@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaPlayer
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -30,28 +31,57 @@ object Jingles {
     /** A jingle is short: anything longer fades out after this. */
     private const val MAX_MS = 8000L
     private const val END_FADE_MS = 800L
+    /** The longest a trimmed jingle can be. */
+    const val MAX_TRIM_MS = 30_000L
 
     private val main = Handler(Looper.getMainLooper())
     private var audio: AudioManager? = null
 
     private var wanted: String? = null
+    private var wantedGain = 1f
+    private var wantedStart = 0L
+    private var wantedEnd = 0L
+    private var previewStart = 0L
+    private var previewEnd = 0L
+    /** How long the playing jingle fades out at its end. */
+    private var endFadeMs = END_FADE_MS
     private var preview: String? = null
+    private var previewGain = 1f
     private var foreground = true
     private var onHome = false
     var enabled = true
         set(v) { field = v; update() }
+    /** Volume of every jingle (Settings): 1 = normal, up to 2 = twice as loud. */
     var volume = 0.7f
-        set(v) { field = v.coerceIn(0f, 1f); current?.let { it.player.setVolume(it.level * field, it.level * field) } }
+        set(v) { field = v.coerceIn(0f, 2f); current?.let { applyVolume(it) } }
 
-    private class Track(val path: String, val player: MediaPlayer) {
+    private class Track(val path: String, val player: MediaPlayer, val gain: Float, val startMs: Long, val endMs: Long) {
         var level = 0f
         var fadeGen = 0
+        var booster: LoudnessEnhancer? = null
+    }
+
+    /** The game's own jingle volume (Customize) times the Settings volume. */
+    private fun loudness(t: Track) = (volume * t.gain).coerceIn(0f, 4f)
+
+    /** Up to 100% is the player's volume; louder than that boosts the sound itself. */
+    private fun applyVolume(t: Track) {
+        val total = loudness(t)
+        val v = t.level * total.coerceAtMost(1f)
+        runCatching { t.player.setVolume(v, v) }
+        if (total > 1.01f) {
+            runCatching {
+                val b = t.booster ?: LoudnessEnhancer(t.player.audioSessionId).also { t.booster = it }
+                b.setTargetGain((2000 * kotlin.math.log10(total)).toInt())   // in millibels
+                b.enabled = true
+            }
+        } else t.booster?.let { runCatching { it.enabled = false } }
     }
 
     private var current: Track? = null
     /** The jingle that already played for the game still selected; it plays again only after moving away. */
     private var finished: String? = null
-    private val cutOff = Runnable { current?.let { t -> finish(t, END_FADE_MS) } }
+    private val cutOff = Runnable { current?.let { t -> finish(t, endFadeMs) } }
     private var pending: String? = null
     private val startPending = Runnable { pending?.let { start(it) }; pending = null }
 
@@ -60,7 +90,9 @@ object Jingles {
     }
 
     /** The jingle file of the game now selected, or null (no game selected, or it has no jingle). */
-    fun want(path: String?) { wanted = path; update() }
+    fun want(path: String?, gain: Float = 1f, startMs: Long = 0, endMs: Long = 0) {
+        wanted = path; wantedGain = gain; wantedStart = startMs; wantedEnd = endMs; update()
+    }
 
     /** True while the launcher is in front of the user. */
     fun setForeground(v: Boolean) { foreground = v; update(quick = !v) }
@@ -69,7 +101,9 @@ object Jingles {
     fun setOnHome(v: Boolean) { onHome = v; update() }
 
     /** Plays [path] (a file, or a web address) right away regardless of the screen (Customize's Preview); null ends the preview. */
-    fun preview(path: String?) { preview = path; update() }
+    fun preview(path: String?, gain: Float = 1f, startMs: Long = 0, endMs: Long = 0) {
+        preview = path; previewGain = gain; previewStart = startMs; previewEnd = endMs; update()
+    }
     val previewing: String? get() = preview
 
     private fun target(): String? = when {
@@ -108,7 +142,11 @@ object Jingles {
         val ownRecently = android.os.SystemClock.uptimeMillis() - lastReleaseAt < 1500
         if (audio?.isMusicActive == true && !ownRecently && path != preview) return
         val p = MediaPlayer()
-        val track = Track(path, p)
+        val isPreview = path == preview
+        val track = Track(
+            path, p, if (isPreview) previewGain else wantedGain,
+            if (isPreview) previewStart else wantedStart, if (isPreview) previewEnd else wantedEnd,
+        )
         try {
             p.setAudioAttributes(
                 AudioAttributes.Builder()
@@ -122,10 +160,14 @@ object Jingles {
             p.setVolume(0f, 0f)
             p.setOnPreparedListener {
                 if (current !== track) { release(track); return@setOnPreparedListener }
+                if (track.startMs > 0) runCatching { it.seekTo(track.startMs.toInt()) }
                 it.start()
                 fade(track, 1f, FADE_IN_MS) {}
+                // trimmed: stop at its end with a short fade; otherwise after 8 seconds
+                val length = if (track.endMs > track.startMs) (track.endMs - track.startMs).coerceAtMost(MAX_TRIM_MS) else MAX_MS
+                endFadeMs = if (track.endMs > track.startMs) minOf(250L, length / 4) else END_FADE_MS
                 main.removeCallbacks(cutOff)
-                main.postDelayed(cutOff, MAX_MS - END_FADE_MS)
+                main.postDelayed(cutOff, (length - endFadeMs).coerceAtLeast(0))
             }
             p.setOnErrorListener { _, what, extra ->
                 Log.w(TAG, "Can't play $path ($what/$extra)")
@@ -166,7 +208,7 @@ object Jingles {
                 if (t.fadeGen != gen) return   // a newer fade took over
                 i++
                 t.level = from + (to - from) * i / steps
-                runCatching { t.player.setVolume(t.level * volume, t.level * volume) }
+                applyVolume(t)
                 if (i < steps) main.postDelayed(this, 30) else done()
             }
         })
@@ -178,6 +220,8 @@ object Jingles {
         lastReleaseAt = android.os.SystemClock.uptimeMillis()
         t.fadeGen++
         runCatching { t.player.stop() }
+        t.booster?.let { runCatching { it.release() } }
+        t.booster = null
         runCatching { t.player.release() }
     }
 

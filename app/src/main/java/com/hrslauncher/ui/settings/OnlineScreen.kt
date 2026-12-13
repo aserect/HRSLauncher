@@ -53,6 +53,13 @@ import com.hrslauncher.data.OnlineActivity
 import com.hrslauncher.data.OnlineFriend
 import com.hrslauncher.data.OnlineGame
 import com.hrslauncher.data.OnlineMessage
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import com.hrslauncher.ui.components.focusRing
+import com.hrslauncher.ui.components.PsDialog
 import com.hrslauncher.data.OnlineRoom
 import com.hrslauncher.ui.LauncherViewModel
 import com.hrslauncher.ui.components.BeamBackground
@@ -278,21 +285,78 @@ private fun FriendPage(acct: OnlineAccount, uid: String, onMessage: () -> Unit) 
     when {
         g == null -> Note("Loading…")
         g.isEmpty() -> Note("No games to show.")
-        else -> g.forEach { SettingsRow(null, it.name, playTime(it.playMs), subtitle = listOfNotNull(it.emulator, it.lastPlayed?.let { t -> "Last played ${ago(t)}" }).joinToString(" · ").ifEmpty { null }) {} }
+        else -> g.forEach {
+            GameRow(acct, uid, it.id, it.name, playTime(it.playMs), listOfNotNull(it.emulator, it.lastPlayed?.let { t -> "Last played ${ago(t)}" }).joinToString(" · ").ifEmpty { null })
+        }
     }
     if (acts.isNotEmpty()) {
         SectionTitle("Recent Activity")
-        acts.forEach { SettingsRow(null, it.name, playTime(it.ms), subtitle = ago(it.at)) {} }
+        acts.forEach { GameRow(acct, uid, it.gameId, it.name, playTime(it.ms), ago(it.at)) }
+    }
+}
+
+/** Pictures friends set up for their games, kept while HRSLauncher is open. */
+private object FriendArt {
+    val cache = mutableMapOf<String, Pair<android.graphics.Bitmap?, android.graphics.Bitmap?>>()
+}
+
+/** A game on a friend's page, shown with the icon and banner they use in their launcher. */
+@Composable
+private fun GameRow(acct: OnlineAccount, uid: String, gameId: String?, name: String, value: String, subtitle: String?) {
+    val key = "$uid/$gameId"
+    var art by remember(key) { mutableStateOf(FriendArt.cache[key]) }
+    LaunchedEffect(key) {
+        if (gameId == null || art != null) return@LaunchedEffect
+        val r = runCatching { Online.gameArt(acct, uid, gameId) }.getOrNull()
+        val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.hrslauncher.data.GameArtSync.decode(r?.first) to com.hrslauncher.data.GameArtSync.decode(r?.second)
+        }
+        FriendArt.cache[key] = decoded
+        art = decoded
+    }
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val ring by com.hrslauncher.ui.components.animateFocus(focused)
+    val shape = RoundedCornerShape(16.u)
+    Box(
+        Modifier.padding(horizontal = 26.u, vertical = 8.u).fillMaxWidth().height(130.u)
+            .focusRing(ring, shape, 2.u, 6.u)
+            .clip(shape).background(Color.White.copy(alpha = 0.06f))
+            .clickable(interactionSource = src, indication = null) {},
+    ) {
+        art?.second?.let { b ->
+            androidx.compose.foundation.Image(b.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.35f)))))
+        }
+        Row(Modifier.fillMaxSize().padding(horizontal = 18.u), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(94.u).clip(RoundedCornerShape(14.u)).background(Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                art?.first?.let { b -> androidx.compose.foundation.Image(b.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                    ?: androidx.compose.material3.Icon(Icons.Filled.SportsEsports, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(48.u))
+            }
+            Spacer(Modifier.width(22.u))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = psStyle(28, FontWeight.Medium, Color.White), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = psStyle(20, color = Color.White.copy(alpha = 0.7f)), maxLines = 1)
+            }
+            Text(value, style = psStyle(24, color = Color.White.copy(alpha = 0.85f)))
+        }
     }
 }
 
 // ---------- chats ----------
 
 @Composable
-private fun Bubble(m: OnlineMessage, mine: Boolean) {
+private fun Bubble(m: OnlineMessage, mine: Boolean, onDelete: (() -> Unit)? = null) {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val ring by com.hrslauncher.ui.components.animateFocus(focused)
+    val shape = RoundedCornerShape(18.u)
     Box(Modifier.fillMaxWidth().padding(horizontal = 26.u, vertical = 6.u), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
-            Modifier.widthIn(max = 860.u).clip(RoundedCornerShape(18.u))
+            Modifier.widthIn(max = 860.u)
+                // your own message: select it to delete it
+                .then(if (onDelete != null) Modifier.focusRing(ring, shape, 2.u, 6.u).clickable(interactionSource = src, indication = null) { onDelete() } else Modifier)
+                .clip(shape)
                 .background(if (mine) Color(0xFF2F6FDE) else Color.White.copy(alpha = 0.1f))
                 .padding(horizontal = 22.u, vertical = 12.u)
         ) {
@@ -313,9 +377,25 @@ private fun ChatPage(acct: OnlineAccount, uid: String) {
     LaunchedEffect(uid, tick) {
         while (true) { runCatching { msgs = Online.chat(acct, uid) }; delay(3_000) }
     }
+    var deleting by remember { mutableStateOf<OnlineMessage?>(null) }
     SectionTitle(if (name.isEmpty()) "Messages" else "Messages with $name")
     if (msgs.isEmpty()) Note("No messages yet. Say hi!")
-    msgs.forEach { Bubble(it, it.from == acct.uid) }
+    else Note("Select one of your messages to delete it.")
+    msgs.forEach { m -> Bubble(m, m.from == acct.uid, if (m.from == acct.uid) ({ deleting = m }) else null) }
+    deleting?.let { m ->
+        PsDialog(
+            title = "Delete Message?",
+            message = "\"${m.text.take(120)}\"\n\nIt's deleted for both of you.",
+            confirmLabel = "Delete",
+            destructive = true,
+            onConfirm = {
+                deleting = null
+                msgs = msgs.filter { it.id != m.id }
+                scope.launch { runCatching { Online.deleteMessage(acct, uid, m.id) } }
+            },
+            onDismiss = { deleting = null },
+        )
+    }
     Row(Modifier.padding(horizontal = 26.u, vertical = 14.u), verticalAlignment = Alignment.CenterVertically) {
         PsTextField(text, { text = it }, "Write a message", Modifier.weight(1f), title = "Message", maxLength = 1000, singleLine = false, onDone = {})
         Spacer(Modifier.width(18.u))
@@ -339,7 +419,23 @@ private fun CommunityPage(acct: OnlineAccount, onOpen: (String) -> Unit) {
 
 @Composable
 private fun RoomPage(acct: OnlineAccount, id: String) {
+    val scope = rememberCoroutineScope()
     var msgs by remember { mutableStateOf<List<OnlineMessage>?>(null) }
+    var deleting by remember { mutableStateOf<OnlineMessage?>(null) }
+    deleting?.let { dm ->
+        PsDialog(
+            title = "Delete Message?",
+            message = "\"${dm.text.take(120)}\"\n\nIt's deleted for everyone.",
+            confirmLabel = "Delete",
+            destructive = true,
+            onConfirm = {
+                deleting = null
+                msgs = msgs?.filter { it.id != dm.id }
+                scope.launch { runCatching { Online.deleteRoomMessage(acct, id, dm.id) } }
+            },
+            onDismiss = { deleting = null },
+        )
+    }
     LaunchedEffect(id) { while (true) { runCatching { msgs = Online.room(acct, id) }; delay(5_000) } }
     SectionTitle("# $id")
     Note("Posting is on the website: ${Online.WEBSITE.removePrefix("https://")}")
@@ -347,7 +443,7 @@ private fun RoomPage(acct: OnlineAccount, id: String) {
     when {
         m == null -> Note("Loading…")
         m.isEmpty() -> Note("No messages yet.")
-        else -> m.forEach { Bubble(it, it.from == acct.uid) }
+        else -> m.forEach { x -> Bubble(x, x.from == acct.uid, if (x.from == acct.uid) ({ deleting = x }) else null) }
     }
 }
 

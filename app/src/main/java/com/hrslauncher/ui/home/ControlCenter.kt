@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.hrslauncher.ui.components.focusRing
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -357,6 +358,7 @@ private fun QuickChat(acct: OnlineAccount, friend: OnlineFriend, onCall: () -> U
     val scope = rememberCoroutineScope()
     var msgs by remember { mutableStateOf<List<OnlineMessage>>(emptyList()) }
     var text by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<OnlineMessage?>(null) }
     LaunchedEffect(friend.uid) { while (true) { runCatching { msgs = Online.chat(acct, friend.uid) }; delay(3_000) } }
     val first = remember { FocusRequester() }
     RequestInitialFocus(first)
@@ -371,9 +373,16 @@ private fun QuickChat(acct: OnlineAccount, friend: OnlineFriend, onCall: () -> U
             msgs.takeLast(6).forEach { m ->
                 val mine = m.from == acct.uid
                 Box(Modifier.fillMaxWidth().padding(vertical = 4.u), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+                    val src = remember { MutableInteractionSource() }
+                    val focused by src.collectIsFocusedAsState()
+                    val ring by com.hrslauncher.ui.components.animateFocus(focused)
+                    val shape = RoundedCornerShape(16.u)
                     Text(
                         m.text, style = psStyle(24, color = Color.White),
-                        modifier = Modifier.clip(RoundedCornerShape(16.u)).background(if (mine) Color(0xFF2F6FDE) else Color.White.copy(alpha = 0.1f)).padding(horizontal = 18.u, vertical = 10.u),
+                        modifier = Modifier
+                            // your own message: select it to delete it
+                            .then(if (mine) Modifier.focusRing(ring, shape, 2.u, 6.u).clickable(interactionSource = src, indication = null) { deleting = m } else Modifier)
+                            .clip(shape).background(if (mine) Color(0xFF2F6FDE) else Color.White.copy(alpha = 0.1f)).padding(horizontal = 18.u, vertical = 10.u),
                     )
                 }
             }
@@ -388,6 +397,20 @@ private fun QuickChat(acct: OnlineAccount, friend: OnlineFriend, onCall: () -> U
                 PsPillButton("Voice Chat", onCall, icon = Icons.Filled.Mic, width = 300, height = 76, textSize = 26)
                 PsPillButton("Close", onClose, width = 220, height = 76, textSize = 26)
             }
+        }
+        deleting?.let { m ->
+            com.hrslauncher.ui.components.PsDialog(
+                title = "Delete Message?",
+                message = "\"${m.text.take(120)}\"\n\nIt's deleted for both of you.",
+                confirmLabel = "Delete",
+                destructive = true,
+                onConfirm = {
+                    deleting = null
+                    msgs = msgs.filter { it.id != m.id }
+                    scope.launch { runCatching { Online.deleteMessage(acct, friend.uid, m.id) } }
+                },
+                onDismiss = { deleting = null },
+            )
         }
     }
 }

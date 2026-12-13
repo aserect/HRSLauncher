@@ -35,6 +35,11 @@ data class GameEntry(
     val titleFont: String? = null,
     /** Music played while this game is selected on the home menu: an audio file or a video (its sound is used). */
     val jingle: String? = null,
+    /** This game's jingle volume: 1 = normal, less is quieter, more is louder (up to 3). */
+    val jingleVolume: Float = 1f,
+    /** Trim: where the jingle starts in its file, and where it stops (0 = 8 seconds after the start). */
+    val jingleStartMs: Long = 0L,
+    val jingleEndMs: Long = 0L,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
     @Transient val resolvedFor: String? = null,
 ) {

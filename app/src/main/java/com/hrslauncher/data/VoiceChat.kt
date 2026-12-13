@@ -155,6 +155,16 @@ object VoiceChat {
         }
     }
 
+    /** A friend was calling: if they gave up (or it's too old), stop ringing. */
+    suspend fun refreshIncoming(account: OnlineAccount) {
+        val s = _state.value as? VoiceState.Incoming ?: return
+        val c = runCatching { Online.call(account, s.uid) }.getOrNull()
+        val fresh = c?.at != null && System.currentTimeMillis() - c.at < 45_000
+        if (c == null || c.state != "ringing" || c.to != account.uid || !fresh) {
+            if (_state.value == s) _state.value = VoiceState.Idle
+        }
+    }
+
     fun decline() {
         val s = _state.value as? VoiceState.Incoming ?: return
         val account = acct

@@ -15,6 +15,7 @@ class HrsApp : Application() {
         repository = LauncherRepository(this)
         UiSounds.init(this)
         Jingles.init(this)
+        com.hrslauncher.data.OnlineAlerts.init(this)
         Updater.schedule(this)
     }
 }

@@ -31,6 +31,8 @@
         without a confirmation tap when it holds UPDATE_PACKAGES_WITHOUT_USER_ACTION.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- pop-up notifications for friends calling or messaging (HRS Online) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Wi-Fi indicator in the Nintendo templates' status bar. -->
@@ -100,6 +102,10 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <receiver
+            android:name=".data.OnlineAlertsReceiver"
+            android:exported="false" />
 
         <service
             android:name=".data.VoiceService"

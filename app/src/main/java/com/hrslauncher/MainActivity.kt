@@ -91,6 +91,14 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         // the Home button while HRSLauncher is the home app: back to its Home screen
         if (intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHomeButton()
+        // "Answer" on a call notification
+        if (intent?.action == com.hrslauncher.data.OnlineAlerts.ACTION_ANSWER) {
+            intent.action = null
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) com.hrslauncher.data.VoiceChat.accept()
+            // without the microphone permission yet, the call banner's Answer asks for it
+        }
         if (intent?.action == Updater.ACTION_INSTALL_UPDATE) {
             intent.action = null
             vm.showUpdatePrompt()
@@ -100,8 +108,20 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         com.hrslauncher.data.Jingles.setForeground(true)
+        com.hrslauncher.data.OnlineAlerts.setForeground(true)
+        askForNotifications()
         // Coming back from a launched game (Back, or reopened by the session watcher) lands here.
         vm.onForeground()
+    }
+
+    /** With an HRS Online account linked, Android 13+ needs permission to show call and message pop-ups. Asked once. */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || vm.data.value.settings.account == null) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("asked", MODE_PRIVATE)
+        if (prefs.getBoolean("notifications", false)) return
+        prefs.edit().putBoolean("notifications", true).apply()
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
     }
 
     override fun onResume() {
@@ -117,6 +137,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         com.hrslauncher.data.Jingles.setForeground(false)
+        com.hrslauncher.data.OnlineAlerts.setForeground(false)
         vm.onBackground(isChangingConfigurations)
     }
 

@@ -114,6 +114,36 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     var hiddenOnline by remember { mutableStateOf(game.hiddenOnline) }
     // music played while the game is selected on the home menu
     var jingle by remember { mutableStateOf(game.jingle) }
+    var jingleVol by remember { mutableStateOf(game.jingleVolume) }
+    // trim: the part of the file that plays (end 0 = 8 seconds after the start)
+    var jStart by remember { mutableStateOf(game.jingleStartMs) }
+    var jEnd by remember { mutableStateOf(game.jingleEndMs) }
+    var jDur by remember { mutableStateOf(0L) }
+    LaunchedEffect(jingle) {
+        jDur = 0
+        val path = jingle ?: return@LaunchedEffect
+        jDur = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val r = android.media.MediaMetadataRetriever()
+            try { r.setDataSource(path); r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L }
+            catch (e: Exception) { 0L } finally { r.release() }
+        }
+    }
+    val jEndShown = if (jEnd > jStart) jEnd.coerceAtMost(if (jDur > 0) jDur else jEnd) else (jStart + 8_000).let { if (jDur > 0) it.coerceAtMost(jDur) else it }
+    fun playTrimmed() {
+        val j = jingle ?: return
+        com.hrslauncher.data.Jingles.preview(null)
+        com.hrslauncher.data.Jingles.preview(j, jingleVol, jStart, jEndShown)
+    }
+    val volSteps = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
+    fun changeVolume(up: Boolean) {
+        jingleVol = if (up) volSteps.firstOrNull { it > jingleVol + 0.01f } ?: volSteps.last()
+        else volSteps.lastOrNull { it < jingleVol - 0.01f } ?: volSteps.first()
+        // play it again at the new volume, so you hear the difference
+        val playing = com.hrslauncher.data.Jingles.previewing ?: jingle
+        com.hrslauncher.data.Jingles.preview(null)
+        if (playing != null && playing == jingle) com.hrslauncher.data.Jingles.preview(playing, jingleVol, jStart, jEndShown)
+        else if (playing != null) com.hrslauncher.data.Jingles.preview(playing, jingleVol)
+    }
     fun stopPreview() = com.hrslauncher.data.Jingles.preview(null)
     DisposableEffect(Unit) { onDispose { com.hrslauncher.data.Jingles.preview(null) } }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -146,7 +176,8 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             if (kind == "font") { titleFont = path; return@launch }
             if (kind == "jingle") {
                 jingle = path
-                com.hrslauncher.data.Jingles.preview(path)
+                jStart = 0; jEnd = 0   // a new file starts untrimmed
+                com.hrslauncher.data.Jingles.preview(path, jingleVol)
                 return@launch
             }
             edit {
@@ -223,7 +254,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     fun hear(song: WebArt.Song) {
         heard = song
         com.hrslauncher.data.Jingles.preview(null)
-        com.hrslauncher.data.Jingles.preview(song.preview)
+        com.hrslauncher.data.Jingles.preview(song.preview, jingleVol)
     }
 
     fun useSong(song: WebArt.Song) {
@@ -240,6 +271,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             }
             imported += path
             jingle = path
+            jStart = 0; jEnd = 0
             vm.showToast("Jingle set: ${song.title}")
         }
     }
@@ -271,6 +303,9 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             art = perUi,
             titleFont = titleFont,
             jingle = jingle,
+            jingleVolume = jingleVol,
+            jingleStartMs = if (jingle != null) jStart else 0,
+            jingleEndMs = if (jingle != null) jEnd else 0,
             hiddenOnline = hiddenOnline,
             category = category,
         )
@@ -464,8 +499,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                             "Play",
                             {
                                 // a jingle is short: Play always starts it again from the top
-                                com.hrslauncher.data.Jingles.preview(null)
-                                com.hrslauncher.data.Jingles.preview(jingle)
+                                playTrimmed()
                             },
                             icon = Icons.Filled.PlayArrow, width = 200, height = 72, textSize = 26,
                         )
@@ -473,6 +507,40 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     }
                     PsPillButton("No Jingle", { stopPreview(); jingle = null }, icon = Icons.Filled.MusicOff, width = 260, height = 72, textSize = 26)
                 }
+                if (jingle != null) {
+                    Spacer(Modifier.height(20.u))
+                    Text("Trim", style = psStyle(22, color = Ps.Text))
+                    Text(
+                        "Drag the handles (or use the buttons) to keep just the part you want. Up to 30 seconds.",
+                        style = psStyle(18, color = Ps.TextDim),
+                        modifier = Modifier.padding(bottom = 10.u),
+                    )
+                    JingleTrimmer(
+                        durationMs = jDur,
+                        startMs = jStart,
+                        endMs = jEndShown,
+                        maxLengthMs = com.hrslauncher.data.Jingles.MAX_TRIM_MS,
+                        onChange = { s, e -> jStart = s; jEnd = e },
+                        onCommit = { playTrimmed() },
+                    )
+                }
+                Spacer(Modifier.height(20.u))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Volume", style = psStyle(22, color = Ps.Text), modifier = Modifier.width(130.u))
+                    PsPillButton("Quieter", { changeVolume(false) }, enabled = jingleVol > volSteps.first() + 0.01f, width = 200, height = 64, textSize = 24)
+                    Text(
+                        "${(jingleVol * 100).toInt()}%",
+                        style = psStyle(26, FontWeight.SemiBold, Ps.Text),
+                        modifier = Modifier.width(130.u),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    PsPillButton("Louder", { changeVolume(true) }, enabled = jingleVol < volSteps.last() - 0.01f, width = 200, height = 64, textSize = 24)
+                }
+                Text(
+                    "Just for this game. 100% is normal; above 100% makes a quiet jingle louder. All jingles also follow Jingle Volume in Settings.",
+                    style = psStyle(18, color = Ps.TextDim),
+                    modifier = Modifier.padding(top = 8.u),
+                )
                 Spacer(Modifier.height(20.u))
                 Text("Find a jingle online", style = psStyle(22, color = Ps.Text))
                 Spacer(Modifier.height(10.u))
@@ -498,7 +566,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     modifier = Modifier.padding(top = 10.u),
                 )
                 Text(
-                    "Like the 3DS: a short sound when the game is selected. Any audio or video works (mp3, ogg, m4a, wav, mp4...); only its sound plays, cut off after 8 seconds.",
+                    "Like the 3DS: a short sound when the game is selected. Any audio or video works (mp3, ogg, m4a, wav, mp4...); only its sound plays. Without a trim it stops after 8 seconds.",
                     style = psStyle(20, color = Ps.TextDim),
                     modifier = Modifier.padding(top = 10.u),
                 )

@@ -56,7 +56,10 @@ print(json.dumps({
 }, indent=2))
 ' "$code" "$name" "$REPO" "$sha" "$NOTES" > dist/update.json
 
-gh release create "v$name" "$apk" dist/update.json \
+# also under a name that never changes, for the website's download button:
+#   https://github.com/$REPO/releases/latest/download/HRSLauncher.apk
+cp "$apk" dist/HRSLauncher.apk
+gh release create "v$name" "$apk" dist/update.json dist/HRSLauncher.apk \
     --repo "$REPO" \
     --title "HRSLauncher $name" \
     --notes "$NOTES"

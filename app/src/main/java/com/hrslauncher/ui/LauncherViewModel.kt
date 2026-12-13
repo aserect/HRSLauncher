@@ -535,7 +535,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The game now selected on a home or library screen (null = something else is), for its jingle. */
-    fun hoverGame(game: GameEntry?) = com.hrslauncher.data.Jingles.want(game?.jingle)
+    fun hoverGame(game: GameEntry?) = com.hrslauncher.data.Jingles.want(game?.jingle, game?.jingleVolume ?: 1f, game?.jingleStartMs ?: 0, game?.jingleEndMs ?: 0)
 
     /** True when HRSLauncher is the device's home screen. */
     fun isHomeApp(): Boolean {
@@ -799,7 +799,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private fun startHeartbeat() {
         heartbeat?.cancel()
         callWatch?.cancel()
-        if (data.value.settings.account == null) return
+        val linked = data.value.settings.account ?: return
+        // calls and messages pop up as notifications while you're in a game
+        com.hrslauncher.data.OnlineAlerts.start(linked)
         // a friend calling you shows up within a few seconds while HRSLauncher is open
         callWatch = viewModelScope.launch {
             while (true) {
@@ -826,6 +828,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun unlinkAccount() {
         data.value.settings.account?.let { acct -> viewModelScope.launch { runCatching { Online.setPlaying(acct, null) } } }
         heartbeat?.cancel()
+        com.hrslauncher.data.OnlineAlerts.stop()
         Online.forget()
         updateSettings { it.copy(account = null) }
         showToast("HRS Online account unlinked.")
@@ -842,7 +845,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     repo.updateGame(profile.id, g.copy(hiddenOnline = g.id in hidden))
                 }
             }
+            syncGameArt()
         }
+    }
+
+    /** Sends changed game icons and banners to HRS Online (the ones this UI shows), for friends' activity pages. */
+    private fun syncGameArt() {
+        val acct = data.value.settings.account ?: return
+        val games = activeProfile(data.value)?.games ?: (rawProfile() ?: data.value.profiles.firstOrNull())?.games ?: return
+        viewModelScope.launch { runCatching { com.hrslauncher.data.GameArtSync.sync(ctx, acct, games) } }
     }
 
     /** Sends a game's hidden/shown choice to HRS Online (after it was saved here). */
@@ -902,6 +913,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             game.copy(iconPath = raw.iconPath, backgroundPath = raw.backgroundPath, titlePath = raw.titlePath, art = raw.art, resolvedFor = null)
         } else game
         repo.updateGame(pid, toSave)
+        // new pictures in Customize: friends see them too
+        if (data.value.settings.account != null) viewModelScope.launch { kotlinx.coroutines.delay(500); syncGameArt() }
     }
 
     fun removeGame(game: GameEntry) {

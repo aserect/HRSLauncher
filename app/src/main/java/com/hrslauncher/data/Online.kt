@@ -39,7 +39,7 @@ data class OnlineFriend(val uid: String, val username: String, val playing: Stri
 
 data class OnlineGame(val id: String, val name: String, val playMs: Long, val lastPlayed: Long?, val hidden: Boolean, val emulator: String?)
 
-data class OnlineActivity(val name: String, val ms: Long, val at: Long)
+data class OnlineActivity(val name: String, val ms: Long, val at: Long, val gameId: String? = null)
 
 data class OnlineRoom(val id: String, val name: String, val description: String)
 
@@ -365,7 +365,7 @@ object Online {
 
     suspend fun friendActivity(acct: OnlineAccount, uid: String): List<OnlineActivity> = withContext(Dispatchers.IO) {
         query(acct, "users/$uid", "activity", orderBy = "at", limit = 30).map {
-            OnlineActivity(fieldStr(it, "name") ?: "?", fieldLong(it, "ms") ?: 0, fieldTime(it, "at") ?: 0)
+            OnlineActivity(fieldStr(it, "name") ?: "?", fieldLong(it, "ms") ?: 0, fieldTime(it, "at") ?: 0, fieldStr(it, "gameId"))
         }
     }
 
@@ -430,6 +430,35 @@ object Online {
     suspend fun send(acct: OnlineAccount, friend: String, text: String) = withContext(Dispatchers.IO) {
         val id = java.util.UUID.randomUUID().toString().replace("-", "")
         commit(acct, listOf(createWithServerTime("chats/${chatId(acct.uid, friend)}/messages/$id", "at", "from" to acct.uid, "text" to text.take(1000))))
+    }
+
+    /** Deletes one of your own messages in a chat with a friend. */
+    suspend fun deleteMessage(acct: OnlineAccount, friend: String, id: String) = withContext(Dispatchers.IO) {
+        delete(acct, "chats/${chatId(acct.uid, friend)}/messages/$id")
+    }
+
+    /** Deletes one of your own messages in a community chat. */
+    suspend fun deleteRoomMessage(acct: OnlineAccount, room: String, id: String) = withContext(Dispatchers.IO) {
+        delete(acct, "rooms/$room/messages/$id")
+    }
+
+    /** The newest message in the chat with a friend (for message notifications). */
+    suspend fun latestMessage(acct: OnlineAccount, friend: String): OnlineMessage? = withContext(Dispatchers.IO) {
+        query(acct, "chats/${chatId(acct.uid, friend)}", "messages", orderBy = "at", limit = 1).firstOrNull()?.let {
+            OnlineMessage(docId(it), fieldStr(it, "from") ?: "", null, fieldStr(it, "text") ?: "", fieldTime(it, "at") ?: 0)
+        }
+    }
+
+    // ---------------- game pictures (icon + banner, so friends see the game as you set it up) ----------------
+
+    /** Uploads a game's icon and banner (data: URLs, small). [sig] says which pictures they were made from. */
+    suspend fun setGameArt(acct: OnlineAccount, gameId: String, icon: String?, banner: String?, sig: String) = withContext(Dispatchers.IO) {
+        set(acct, "users/${acct.uid}/gameArt/$gameId", "icon" to icon, "banner" to banner, "sig" to sig)
+    }
+
+    /** A friend's (or your own) picture for a game: icon and banner as data: URLs, either may be null. */
+    suspend fun gameArt(acct: OnlineAccount, uid: String, gameId: String): Pair<String?, String?>? = withContext(Dispatchers.IO) {
+        getDoc("users/$uid/gameArt/$gameId", acct)?.let { fieldStr(it, "icon") to fieldStr(it, "banner") }
     }
 
     suspend fun rooms(acct: OnlineAccount): List<OnlineRoom> = withContext(Dispatchers.IO) {
