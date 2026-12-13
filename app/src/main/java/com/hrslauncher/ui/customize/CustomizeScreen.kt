@@ -276,6 +276,37 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
         }
     }
 
+    // ---------- 3D models from the web (Sketchfab), for the Showcase UI ----------
+    var modelQuery by remember { mutableStateOf(game.name.ifBlank { defaultName }) }
+    var models by remember { mutableStateOf<List<WebArt.Model>?>(null) }
+    var modelDownloading by remember { mutableStateOf<String?>(null) }
+    val showModels = target == UiTemplate.SHOWCASE.name
+    LaunchedEffect(modelQuery, showModels) {
+        if (!showModels) return@LaunchedEffect
+        models = null
+        kotlinx.coroutines.delay(700)   // wait until typing stops
+        models = WebArt.models(modelQuery)
+    }
+
+    fun useModel(m: WebArt.Model) {
+        if (modelDownloading != null) return
+        modelDownloading = m.uid
+        scope.launch {
+            val url = WebArt.modelFileUrl(m.uid)
+            val file = url?.let { WebArt.download(ctx, it) }
+            val path = file?.let { ImageStore.importFile(ctx, Uri.fromFile(it), "model", "glb", maxBytes = 80L * 1024 * 1024) }
+            file?.delete()
+            modelDownloading = null
+            if (path == null) {
+                vm.showToast("Couldn't get that model. Check your internet connection.")
+                return@launch
+            }
+            imported += path
+            edit { it.copy(model = path) }
+            vm.showToast("3D model: ${m.name}, by ${m.author}" + if (m.license.isNotBlank()) " (${m.license})" else "")
+        }
+    }
+
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("icon", uri) }
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("bg", uri) }
     val titlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("title", uri) }
@@ -577,6 +608,23 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                         Spacer(Modifier.width(18.u))
                         PsPillButton("No Model", { edit { it.copy(model = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
                     }
+                    Spacer(Modifier.height(20.u))
+                    Text("Find a 3D model online", style = psStyle(22, color = Ps.Text))
+                    Spacer(Modifier.height(10.u))
+                    PsTextField(
+                        value = modelQuery,
+                        onValueChange = { modelQuery = it },
+                        placeholder = "Game name, or a character from it",
+                        title = "Search 3D Models",
+                        maxLength = 60,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    ModelRow(models, modelDownloading) { useModel(it) }
+                    Text(
+                        "Free models from Sketchfab, made by the people named on each one. Only models under 30 MB are shown, so they run smoothly.",
+                        style = psStyle(18, color = Ps.TextDim),
+                        modifier = Modifier.padding(top = 8.u),
+                    )
                 }
                 FieldLabel("On My HRS Online Profile")
                 Row {

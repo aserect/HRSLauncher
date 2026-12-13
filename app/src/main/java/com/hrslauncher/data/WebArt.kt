@@ -95,6 +95,66 @@ object WebArt {
         }
     }
 
+    // ---------------- 3D models (Sketchfab: free downloadable models; most ask you to credit the maker) ----------------
+
+    private const val SKETCHFAB = "https://api.sketchfab.com/v3"
+    private const val SKETCHFAB_TOKEN = "8137b6ecc78e49a1988ea53f5391d7ce"
+    /** Bigger models are left out: too heavy to spin on a handheld. */
+    const val MAX_MODEL_BYTES = 30L * 1024 * 1024
+
+    data class Model(val uid: String, val name: String, val author: String, val thumb: String?, val bytes: Long, val license: String)
+
+    /** Downloadable models matching [term], small enough to use. */
+    suspend fun models(term: String): List<Model> = withContext(Dispatchers.IO) {
+        val t = term.trim()
+        if (t.isEmpty()) return@withContext emptyList()
+        try {
+            val c = URL("$SKETCHFAB/search?type=models&downloadable=true&count=24&q=" + URLEncoder.encode(t, "UTF-8"))
+                .openConnection() as HttpURLConnection
+            c.connectTimeout = 10_000; c.readTimeout = 15_000
+            c.setRequestProperty("User-Agent", "HRSLauncher")
+            if (c.responseCode !in 200..299) return@withContext emptyList()
+            val body = json.parseToJsonElement(c.inputStream.bufferedReader().readText()).jsonObject
+            body["results"]?.jsonArray?.mapNotNull { e ->
+                val o = e.jsonObject
+                val glb = o["archives"]?.jsonObject?.get("glb")?.jsonObject
+                val bytes = glb?.get("size")?.jsonPrimitive?.content?.toLongOrNull() ?: return@mapNotNull null
+                if (bytes > MAX_MODEL_BYTES) return@mapNotNull null
+                // a thumbnail around 400 px wide
+                val thumb = o["thumbnails"]?.jsonObject?.get("images")?.jsonArray?.map { it.jsonObject }
+                    ?.minByOrNull { kotlin.math.abs((it["width"]?.jsonPrimitive?.intOrNull ?: 0) - 400) }
+                    ?.get("url")?.jsonPrimitive?.content
+                Model(
+                    uid = o["uid"]?.jsonPrimitive?.content ?: return@mapNotNull null,
+                    name = o["name"]?.jsonPrimitive?.content ?: "Model",
+                    author = o["user"]?.jsonObject?.get("displayName")?.jsonPrimitive?.content
+                        ?: o["user"]?.jsonObject?.get("username")?.jsonPrimitive?.content ?: "",
+                    thumb = thumb,
+                    bytes = bytes,
+                    license = o["license"]?.jsonObject?.get("label")?.jsonPrimitive?.content ?: "",
+                )
+            }.orEmpty()
+        } catch (e: Exception) {
+            Log.w(TAG, "Model search failed: $t", e)
+            emptyList()
+        }
+    }
+
+    /** A short-lived link to the model's .glb file. */
+    suspend fun modelFileUrl(uid: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val c = URL("$SKETCHFAB/models/$uid/download").openConnection() as HttpURLConnection
+            c.connectTimeout = 10_000; c.readTimeout = 15_000
+            c.setRequestProperty("Authorization", "Token $SKETCHFAB_TOKEN")
+            c.setRequestProperty("User-Agent", "HRSLauncher")
+            if (c.responseCode !in 200..299) return@withContext null
+            json.parseToJsonElement(c.inputStream.bufferedReader().readText()).jsonObject["glb"]?.jsonObject?.get("url")?.jsonPrimitive?.content
+        } catch (e: Exception) {
+            Log.w(TAG, "No download for model $uid", e)
+            null
+        }
+    }
+
     /** Downloads a picture (or a song clip) into the cache; the caller imports it, then deletes the file. */
     suspend fun download(context: Context, url: String): File? = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "webart_${System.nanoTime()}")

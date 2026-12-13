@@ -150,3 +150,55 @@ private fun SongCard(song: WebArt.Song, playing: Boolean, busy: Boolean, onClick
         }
     }
 }
+
+/** 3D models found online for the Showcase UI. Selecting one downloads it and puts it above the title. */
+@Composable
+fun ModelRow(models: List<WebArt.Model>?, downloading: String?, onPick: (WebArt.Model) -> Unit) {
+    Spacer(Modifier.height(16.u))
+    when {
+        models == null -> Text("Finding 3D models…", style = psStyle(20, color = Ps.TextDim))
+        models.isEmpty() -> Text("No 3D models found. Try other words, like the game's main character.", style = psStyle(20, color = Ps.TextDim))
+        else -> Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.u, horizontal = 4.u)) {
+            models.forEachIndexed { i, m ->
+                if (i > 0) Spacer(Modifier.size(16.u))
+                ModelCard(m, downloading == m.uid) { onPick(m) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelCard(m: WebArt.Model, busy: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val ring by animateFocus(focused)
+    val shape = RoundedCornerShape(12.u)
+    androidx.compose.foundation.layout.Column(
+        Modifier
+            .size(300.u, 250.u)
+            .focusRing(ring, shape, 2.u, 6.u)
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .focusSound()
+            .clickable(interactionSource = src, indication = null) {
+                UiSounds.select()
+                onClick()
+            },
+    ) {
+        Box(Modifier.size(300.u, 170.u).background(Color(0xFF1B1F27)), contentAlignment = Alignment.Center) {
+            coil.compose.AsyncImage(model = m.thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (busy) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 3.u, modifier = Modifier.size(44.u))
+                }
+            }
+        }
+        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 12.u, vertical = 8.u)) {
+            Text(m.name, style = psStyle(20, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(
+                "by ${m.author} · ${String.format(java.util.Locale.US, "%.1f", m.bytes / 1048576.0)} MB",
+                style = psStyle(16, color = Ps.TextDim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
