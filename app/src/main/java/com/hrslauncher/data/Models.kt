@@ -39,6 +39,8 @@ data class GameEntry(
     val jingleVolume: Float = 1f,
     /** Trim: where the jingle starts in its file, and where it stops (0 = 8 seconds after the start). */
     val jingleStartMs: Long = 0L,
+    /** Size, place and angle of the Showcase 3D model. */
+    val modelPose: ModelPose = ModelPose(),
     val jingleEndMs: Long = 0L,
     /** Set when this copy has the current UI's art swapped in (see [resolvedFor]); never saved. */
     @Transient val resolvedFor: String? = null,
@@ -87,6 +89,21 @@ data class RomInfo(
     val path: String? = null,
     val fileName: String = "",
     val command: EmuCommand = EmuCommand(),
+)
+
+/**
+ * How a game's 3D model sits on the Showcase home screen. [x]/[y] move it (in screen points, 1920 wide),
+ * [scale] 1 = normal size, [tilt] leans it toward you (degrees), [turn] is the angle it faces, and
+ * [spin] is how fast it turns around (degrees per second, 0 = stays still at [turn]).
+ */
+@Serializable
+data class ModelPose(
+    val scale: Float = 1f,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val tilt: Float = 8f,
+    val turn: Float = 0f,
+    val spin: Float = 24f,
 )
 
 /** One UI's own pictures for a game. */

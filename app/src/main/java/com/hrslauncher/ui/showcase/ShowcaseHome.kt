@@ -202,13 +202,14 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
         Box(Modifier.fillMaxWidth().height(1080.u).align(Alignment.Center)) {
             // ---- title logo, with the 3D model turning above it
             val model = game?.modelPath
+            val pose = game?.modelPose ?: com.hrslauncher.data.ModelPose()
             Box(Modifier.align(Alignment.TopCenter).offset(y = 80.u).width(1920.u).height(640.u)) {
                 if (model != null) {
                     AndroidView(
                         factory = { ModelSpinner(it) },
-                        update = { it.show(model) },
+                        update = { it.show(model); it.pose = pose },
                         onRelease = { it.destroy() },
-                        modifier = Modifier.align(Alignment.TopCenter).size(700.u, 400.u),
+                        modifier = Modifier.align(Alignment.TopCenter).offset(x = pose.x.u, y = pose.y.u).size((700 * pose.scale).u, (400 * pose.scale).u),
                     )
                 }
                 AnimatedContent(

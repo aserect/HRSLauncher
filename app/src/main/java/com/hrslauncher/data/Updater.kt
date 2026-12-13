@@ -74,8 +74,12 @@ sealed interface UpdateState {
  * "Update?" prompt.
  */
 object Updater {
-    const val REPO = "aserect/HRSLauncher"
-    private const val FEED_URL = "https://github.com/$REPO/releases/latest/download/update.json"
+    const val REPO = "HRSLauncher/HRSLauncher"
+    /** The GitHub account was renamed from aserect to HRSLauncher: the new address first, the old one as a fallback. */
+    private val FEED_URLS = listOf(
+        "https://github.com/$REPO/releases/latest/download/update.json",
+        "https://github.com/aserect/HRSLauncher/releases/latest/download/update.json",
+    )
     const val ACTION_INSTALL_UPDATE = "com.hrslauncher.action.INSTALL_UPDATE"
     private const val PREFS = "updater"
     private const val KEY_LAST_CHECK = "last_check"
@@ -146,7 +150,10 @@ object Updater {
             val app = context.applicationContext
             _state.value = UpdateState.Checking
             val info = try {
-                json.decodeFromString<UpdateInfo>(readText(FEED_URL))
+                var last: Exception? = null
+                FEED_URLS.firstNotNullOfOrNull { url ->
+                    try { json.decodeFromString<UpdateInfo>(readText(url)) } catch (e: Exception) { last = e; null }
+                } ?: throw (last ?: IllegalStateException("no update feed"))
             } catch (e: Exception) {
                 Log.w(TAG, "Update check failed", e)
                 _state.value = UpdateState.Failed("Couldn't reach the update server.")

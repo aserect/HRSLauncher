@@ -53,6 +53,8 @@ class ModelSpinner(context: Context) : FrameLayout(context), Choreographer.Frame
     private var startNanos = 0L
     private var running = false
     private var destroyed = false
+    /** Angle, tilt and spin speed (size and place are the view's own size and position). */
+    var pose = com.hrslauncher.data.ModelPose()
     private val model = FloatArray(16)
     private val tmp = FloatArray(16)
 
@@ -145,8 +147,8 @@ class ModelSpinner(context: Context) : FrameLayout(context), Choreographer.Frame
             val h = box.halfExtent
             val s = 0.92f / max(0.0001f, maxOf(h[0], h[1], h[2]))
             Matrix.setIdentityM(model, 0)
-            Matrix.rotateM(model, 0, t * 24f, 0f, 1f, 0f)
-            Matrix.rotateM(tmp.also { Matrix.setIdentityM(it, 0) }, 0, 8f, 1f, 0f, 0f)
+            Matrix.rotateM(model, 0, pose.turn + t * pose.spin, 0f, 1f, 0f)
+            Matrix.rotateM(tmp.also { Matrix.setIdentityM(it, 0) }, 0, pose.tilt, 1f, 0f, 0f)
             Matrix.multiplyMM(model, 0, tmp, 0, model.copyOf(), 0)
             Matrix.scaleM(model, 0, s, s, s)
             Matrix.translateM(model, 0, -c[0], -c[1], -c[2])

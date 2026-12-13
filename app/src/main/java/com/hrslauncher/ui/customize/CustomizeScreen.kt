@@ -115,6 +115,8 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     // music played while the game is selected on the home menu
     var jingle by remember { mutableStateOf(game.jingle) }
     var jingleVol by remember { mutableStateOf(game.jingleVolume) }
+    // how the Showcase 3D model sits: size, place, angle, spin
+    var pose by remember { mutableStateOf(game.modelPose) }
     // trim: the part of the file that plays (end 0 = 8 seconds after the start)
     var jStart by remember { mutableStateOf(game.jingleStartMs) }
     var jEnd by remember { mutableStateOf(game.jingleEndMs) }
@@ -335,6 +337,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             titleFont = titleFont,
             jingle = jingle,
             jingleVolume = jingleVol,
+            modelPose = pose,
             jingleStartMs = if (jingle != null) jStart else 0,
             jingleEndMs = if (jingle != null) jEnd else 0,
             hiddenOnline = hiddenOnline,
@@ -388,6 +391,11 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                             Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))
                         )
                     )
+                    // Showcase: the 3D model where it will sit on the home screen (this box is 1/3 of the screen)
+                    val showcaseModel = sets[UiTemplate.SHOWCASE.name]?.model
+                    if (target == UiTemplate.SHOWCASE.name && showcaseModel != null) {
+                        ModelPreview(showcaseModel, pose, 1f / 3f) { pose = it }
+                    }
                     Column(Modifier.align(Alignment.BottomStart).padding(26.u)) {
                         val tileShape = RoundedCornerShape(12.u)
                         ArtImage(
@@ -607,6 +615,10 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                         PsPillButton("Choose Model", { modelPicker.launch(arrayOf("*/*")) }, icon = Icons.Filled.ViewInAr, width = 300, height = 72, textSize = 26)
                         Spacer(Modifier.width(18.u))
                         PsPillButton("No Model", { edit { it.copy(model = null) } }, icon = Icons.Filled.Restore, width = 300, height = 72, textSize = 26)
+                    }
+                    if (cur.model != null) {
+                        FieldLabel("Model Size, Place and Angle")
+                        ModelPoseControls(pose) { pose = it }
                     }
                     Spacer(Modifier.height(20.u))
                     Text("Find a 3D model online", style = psStyle(22, color = Ps.Text))

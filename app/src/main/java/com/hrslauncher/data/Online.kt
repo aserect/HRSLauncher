@@ -50,7 +50,7 @@ class OnlineException(message: String) : Exception(message)
  * services are needed). Everything here runs off the main thread.
  */
 object Online {
-    const val WEBSITE = "https://aserect.github.io/hrs/"
+    const val WEBSITE = "https://hrslauncher.github.io/hrs/"
     private const val KEY = "AIzaSyDls5R1SUJ8oUbJmYN38uYKWVBAuMK2a-4"
     private const val PROJECT = "hrs-launcher-online"
     private const val DOCS = "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents"
