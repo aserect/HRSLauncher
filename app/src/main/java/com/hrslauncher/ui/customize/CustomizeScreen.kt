@@ -209,6 +209,41 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
         }
     }
 
+    // ---------- jingles from the web: song clips (iTunes Store previews), found by name ----------
+    var songQuery by remember { mutableStateOf(game.name.ifBlank { defaultName } + " soundtrack") }
+    var songs by remember { mutableStateOf<List<WebArt.Song>?>(null) }
+    var heard by remember { mutableStateOf<WebArt.Song?>(null) }
+    var songDownloading by remember { mutableStateOf(false) }
+    LaunchedEffect(songQuery) {
+        songs = null
+        kotlinx.coroutines.delay(700)   // wait until typing stops
+        songs = WebArt.songs(songQuery)
+    }
+
+    fun hear(song: WebArt.Song) {
+        heard = song
+        com.hrslauncher.data.Jingles.preview(null)
+        com.hrslauncher.data.Jingles.preview(song.preview)
+    }
+
+    fun useSong(song: WebArt.Song) {
+        if (songDownloading) return
+        songDownloading = true
+        scope.launch {
+            val file = WebArt.download(ctx, song.preview)
+            val path = file?.let { ImageStore.importFile(ctx, Uri.fromFile(it), "jingle", "m4a", maxBytes = 20L * 1024 * 1024) }
+            file?.delete()
+            songDownloading = false
+            if (path == null) {
+                vm.showToast("Couldn't get that song. Check your internet connection.")
+                return@launch
+            }
+            imported += path
+            jingle = path
+            vm.showToast("Jingle set: ${song.title}")
+        }
+    }
+
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("icon", uri) }
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("bg", uri) }
     val titlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) pick("title", uri) }
@@ -438,6 +473,30 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     }
                     PsPillButton("No Jingle", { stopPreview(); jingle = null }, icon = Icons.Filled.MusicOff, width = 260, height = 72, textSize = 26)
                 }
+                Spacer(Modifier.height(20.u))
+                Text("Find a jingle online", style = psStyle(22, color = Ps.Text))
+                Spacer(Modifier.height(10.u))
+                PsTextField(
+                    value = songQuery,
+                    onValueChange = { songQuery = it },
+                    placeholder = "Game name and \"soundtrack\" or \"theme\"",
+                    title = "Search Songs",
+                    maxLength = 60,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SongRow(songs, heard, songDownloading) { hear(it) }
+                heard?.let { song ->
+                    Spacer(Modifier.height(6.u))
+                    PsPillButton(
+                        "Use \"${song.title.take(28)}\"", { useSong(song) },
+                        icon = Icons.Filled.MusicNote, strong = true, enabled = !songDownloading, width = 560, height = 72, textSize = 24,
+                    )
+                }
+                Text(
+                    "Select a song to hear it, then Use it. Songs are short clips from the iTunes Store.",
+                    style = psStyle(20, color = Ps.TextDim),
+                    modifier = Modifier.padding(top = 10.u),
+                )
                 Text(
                     "Like the 3DS: a short sound when the game is selected. Any audio or video works (mp3, ogg, m4a, wav, mp4...); only its sound plays, cut off after 8 seconds.",
                     style = psStyle(20, color = Ps.TextDim),

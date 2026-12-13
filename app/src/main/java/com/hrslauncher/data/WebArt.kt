@@ -64,7 +64,38 @@ object WebArt {
         }.orEmpty().take(40)
     }
 
-    /** Downloads a picture into the cache; the caller imports it, then deletes the file. */
+    /** A song with a short preview clip (from the iTunes Store: free, no account needed). */
+    data class Song(val title: String, val artist: String, val album: String, val preview: String, val artwork: String?)
+
+    /** Songs matching [term], e.g. "Minecraft soundtrack": game themes, with a 30 second clip each. */
+    suspend fun songs(term: String): List<Song> = withContext(Dispatchers.IO) {
+        val t = term.trim()
+        if (t.isEmpty()) return@withContext emptyList()
+        try {
+            val c = URL("https://itunes.apple.com/search?media=music&entity=song&limit=30&term=" + URLEncoder.encode(t, "UTF-8"))
+                .openConnection() as HttpURLConnection
+            c.connectTimeout = 10_000; c.readTimeout = 15_000
+            c.setRequestProperty("User-Agent", "HRSLauncher")
+            if (c.responseCode !in 200..299) return@withContext emptyList()
+            val body = json.parseToJsonElement(c.inputStream.bufferedReader().readText()).jsonObject
+            body["results"]?.jsonArray?.mapNotNull { e ->
+                val o = e.jsonObject
+                val preview = o["previewUrl"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                Song(
+                    title = o["trackName"]?.jsonPrimitive?.content ?: return@mapNotNull null,
+                    artist = o["artistName"]?.jsonPrimitive?.content.orEmpty(),
+                    album = o["collectionName"]?.jsonPrimitive?.content.orEmpty(),
+                    preview = preview,
+                    artwork = o["artworkUrl100"]?.jsonPrimitive?.content,
+                )
+            }.orEmpty()
+        } catch (e: Exception) {
+            Log.w(TAG, "Song search failed: $t", e)
+            emptyList()
+        }
+    }
+
+    /** Downloads a picture (or a song clip) into the cache; the caller imports it, then deletes the file. */
     suspend fun download(context: Context, url: String): File? = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "webart_${System.nanoTime()}")
         try {

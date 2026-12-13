@@ -68,7 +68,7 @@ object Jingles {
     /** True while a screen that shows games (Home, Library) is open. */
     fun setOnHome(v: Boolean) { onHome = v; update() }
 
-    /** Plays [path] right away regardless of the screen (Customize's Preview); null ends the preview. */
+    /** Plays [path] (a file, or a web address) right away regardless of the screen (Customize's Preview); null ends the preview. */
     fun preview(path: String?) { preview = path; update() }
     val previewing: String? get() = preview
 
@@ -101,7 +101,8 @@ object Jingles {
     }
 
     private fun start(path: String) {
-        if (!File(path).exists()) return
+        // a song clip from the web plays straight from its address (Customize's previews)
+        if (!path.startsWith("https://") && !File(path).exists()) return
         // Don't talk over the user's own music.
         // (Our own jingle that just faded out can still count as "music" for a moment.)
         val ownRecently = android.os.SystemClock.uptimeMillis() - lastReleaseAt < 1500

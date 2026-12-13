@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.filled.PlayArrow
 import com.hrslauncher.data.WebArt
 import com.hrslauncher.ui.components.UiSounds
 import com.hrslauncher.ui.components.animateFocus
@@ -95,6 +96,57 @@ private fun WebThumb(kind: WebArt.Kind, art: WebArt.Art, busy: Boolean, onClick:
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color.White, strokeWidth = 3.u, modifier = Modifier.size(44.u))
             }
+        }
+    }
+}
+
+/** Songs found online for the Jingle section. Selecting a card plays its clip; [heard] is the one playing. */
+@Composable
+fun SongRow(songs: List<WebArt.Song>?, heard: WebArt.Song?, downloading: Boolean, onHear: (WebArt.Song) -> Unit) {
+    Spacer(Modifier.height(16.u))
+    when {
+        songs == null -> Text("Finding songs…", style = psStyle(20, color = Ps.TextDim))
+        songs.isEmpty() -> Text("No songs found. Try other words, like the game's name and \"theme\".", style = psStyle(20, color = Ps.TextDim))
+        else -> Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.u, horizontal = 4.u)) {
+            songs.forEachIndexed { i, song ->
+                if (i > 0) Spacer(Modifier.size(16.u))
+                SongCard(song, song == heard, downloading && song == heard) { onHear(song) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SongCard(song: WebArt.Song, playing: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val ring by animateFocus(focused)
+    val shape = RoundedCornerShape(12.u)
+    Row(
+        Modifier
+            .size(420.u, 120.u)
+            .focusRing(ring, shape, 2.u, 6.u)
+            .clip(shape)
+            .background(if (playing) Color(0xFF2F6FDE).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f))
+            .focusSound()
+            .clickable(interactionSource = src, indication = null) { onClick() }
+            .padding(10.u),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(100.u).clip(RoundedCornerShape(8.u)).background(Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+            coil.compose.AsyncImage(model = song.artwork, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (playing) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                    if (busy) CircularProgressIndicator(color = Color.White, strokeWidth = 3.u, modifier = Modifier.size(40.u))
+                    else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(44.u))
+                }
+            }
+        }
+        Spacer(Modifier.size(14.u))
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(song.title, style = psStyle(22, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(song.artist, style = psStyle(18, color = Ps.TextDim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(song.album, style = psStyle(16, color = Ps.TextDim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
