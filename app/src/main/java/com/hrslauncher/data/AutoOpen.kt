@@ -36,7 +36,14 @@ enum class AutoOpen(val title: String, val detail: String) {
         "Every Time You Unlock",
         "Opens when the device starts and each time you unlock it. A game you started from HRSLauncher keeps running.",
     ),
+    UNLOCK_ALWAYS(
+        "Every Time You Unlock, Even in Games",
+        "Opens when the device starts and each time you unlock it, whatever app is open, games too. The game keeps running behind it: Resume it from the quick menu.",
+    ),
     ;
+
+    /** True for both unlock modes. */
+    val onUnlock: Boolean get() = this == UNLOCK || this == UNLOCK_ALWAYS
 
     companion object {
         fun of(name: String): AutoOpen = entries.firstOrNull { it.name == name } ?: STARTUP
@@ -100,7 +107,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED -> when {
                 // The user updated from inside HRSLauncher: bring it back up.
                 Updater.takeReopenRequest(context) -> AutoOpenService.start(context, openNow = true, force = true)
-                mode == AutoOpen.UNLOCK -> AutoOpenService.start(context, openNow = false)
+                mode.onUnlock -> AutoOpenService.start(context, openNow = false)
             }
         }
     }
@@ -145,14 +152,14 @@ class AutoOpenService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (mode == AutoOpen.UNLOCK) watchUnlocks()
+        if (mode.onUnlock) watchUnlocks()
         if (intent?.getBooleanExtra(EXTRA_OPEN_NOW, false) == true) {
             openLauncher()
-        } else if (mode != AutoOpen.UNLOCK) {
+        } else if (!mode.onUnlock) {
             stopSelf()
         }
         // In unlock mode Android restarts the service if it has to kill it.
-        return if (mode == AutoOpen.UNLOCK) START_STICKY else START_NOT_STICKY
+        return if (mode.onUnlock) START_STICKY else START_NOT_STICKY
     }
 
     private fun watchUnlocks() {
@@ -160,8 +167,9 @@ class AutoOpenService : Service() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != Intent.ACTION_USER_PRESENT) return
-                // Don't pull the player out of a game they started from HRSLauncher.
-                if (SessionWatcherService.running || GameSession.inGame(context)) return
+                // "Every Time You Unlock" leaves a game started from HRSLauncher alone; "Even in Games" doesn't.
+                val current = AutoOpen.current(context)
+                if (current == AutoOpen.UNLOCK && (SessionWatcherService.running || GameSession.inGame(context))) return
                 openLauncher()
             }
         }
@@ -187,7 +195,7 @@ class AutoOpenService : Service() {
             }
             handler.postDelayed({
                 overlay.hide()
-                if (mode != AutoOpen.UNLOCK) stopSelf()
+                if (!mode.onUnlock) stopSelf()
             }, 1_500)
         }, OVERLAY_SETTLE_MS)
     }
@@ -218,7 +226,7 @@ class AutoOpenService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(if (mode == AutoOpen.UNLOCK) "HRSLauncher opens when you unlock" else "Opening HRSLauncher")
+            .setContentTitle(if (mode.onUnlock) "HRSLauncher opens when you unlock" else "Opening HRSLauncher")
             .setContentText("Change this in HRSLauncher Settings → Open HRSLauncher Automatically.")
             .setContentIntent(open)
             .setOngoing(true)

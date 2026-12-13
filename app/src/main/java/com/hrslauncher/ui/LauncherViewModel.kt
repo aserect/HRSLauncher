@@ -471,9 +471,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Unlock mode needs its service running; the other modes only use it briefly at start-up. */
     private fun syncAutoOpen() {
-        if (autoOpen() == AutoOpen.UNLOCK && canReopen) {
+        if (autoOpen().onUnlock && canReopen) {
             AutoOpenService.start(ctx, openNow = false)
-        } else if (autoOpen() != AutoOpen.UNLOCK) {
+        } else if (!autoOpen().onUnlock) {
             AutoOpenService.stop(ctx)
         }
     }
