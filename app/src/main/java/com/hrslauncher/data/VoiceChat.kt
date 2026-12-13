@@ -118,8 +118,9 @@ object VoiceChat {
     /** Called now and then while HRSLauncher is open: notices a friend calling you. */
     suspend fun checkIncoming(account: OnlineAccount) {
         if (_state.value !is VoiceState.Idle) return
-        for (uid in runCatching { Online.friendIds(account) }.getOrDefault(emptyList())) {
-            val c = runCatching { Online.call(account, uid) }.getOrNull() ?: continue
+        // one read: every call addressed to me (not one read per friend, which used up the daily limit)
+        for (c in runCatching { Online.incomingCalls(account) }.getOrDefault(emptyList())) {
+            val uid = c.from
             val fresh = c.at != null && System.currentTimeMillis() - c.at < 45_000
             if (c.state == "ringing" && c.to == account.uid && fresh && "$uid@${c.at}" !in declined) {
                 acct = account

@@ -147,9 +147,15 @@ fun ControlCenter(vm: LauncherViewModel, data: LauncherData) {
 
     // friends, refreshed while the menu is open
     var friends by remember { mutableStateOf<List<OnlineFriend>?>(null) }
+    var friendsError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(acct?.uid) {
         if (acct == null) return@LaunchedEffect
-        while (true) { runCatching { friends = Online.friends(acct) }; delay(15_000) }
+        while (true) {
+            runCatching { Online.friends(acct) }
+                .onSuccess { friends = it; friendsError = null }
+                .onFailure { friendsError = it.message ?: "Couldn't connect. Check your internet." }
+            delay(30_000)
+        }
     }
     // the microphone is asked for the first time you voice chat
     var pendingCall by remember { mutableStateOf<OnlineFriend?>(null) }
@@ -196,6 +202,7 @@ fun ControlCenter(vm: LauncherViewModel, data: LauncherData) {
                     }
                     "friends" -> when {
                         acct == null -> QCard("HRS Online", "Link your account to see friends", mod(), icon = Icons.Filled.Public) { vm.resetTo(Screen.Home, Screen.Online) }
+                        friends == null && friendsError != null -> QCard("Friends", friendsError!!, mod(), icon = Icons.Filled.Group) {}
                         friends == null -> QCard("Friends", "Loading…", mod(), icon = Icons.Filled.Group) {}
                         friends!!.isEmpty() -> QCard("No friends yet", "Add friends in HRS Online", mod(), icon = Icons.Filled.Group) { vm.resetTo(Screen.Home, Screen.Online) }
                         else -> friends!!.forEach { f ->

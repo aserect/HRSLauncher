@@ -87,7 +87,8 @@ object OnlineAlerts {
                 // In front, the launcher's own check finds calls; behind a game, this one does.
                 if (!foreground) runCatching { VoiceChat.checkIncoming(acct) }
                 runCatching { VoiceChat.refreshIncoming(acct) }
-                if (tick % 3 == 0) runCatching { checkMessages(acct) }
+                // messages: only while you're away from HRSLauncher (inside, the chats show them), every ~48 s
+                if (!foreground && tick % 6 == 0) runCatching { checkMessages(acct) }
                 tick++
                 delay(8_000)
             }
@@ -107,7 +108,7 @@ object OnlineAlerts {
 
     private suspend fun checkMessages(acct: OnlineAccount) {
         val now = System.currentTimeMillis()
-        if (now - friendsAt > 120_000) { friends = Online.friendIds(acct); friendsAt = now }
+        if (now - friendsAt > 600_000) { friends = Online.friendIds(acct); friendsAt = now }
         for (uid in friends) {
             val m = Online.latestMessage(acct, uid) ?: continue
             val prev = lastSeen[uid]

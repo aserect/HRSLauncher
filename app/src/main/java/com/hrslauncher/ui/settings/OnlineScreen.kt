@@ -224,12 +224,12 @@ private fun FriendsPage(vm: LauncherViewModel, acct: OnlineAccount, onOpen: (Str
     var error by remember { mutableStateOf("") }
     LaunchedEffect(acct.uid, refresh) {
         while (true) {
-            try {
-                requests = Online.requests(acct)
-                friends = Online.friends(acct)
-                error = ""
-            } catch (e: Exception) { error = e.message ?: "Couldn't connect. Check your internet." }
-            delay(20_000)
+            // friends first, and on their own: a problem with requests mustn't keep the list from showing
+            runCatching { Online.friends(acct) }
+                .onSuccess { friends = it; error = "" }
+                .onFailure { error = it.message ?: "Couldn't connect. Check your internet." }
+            runCatching { requests = Online.requests(acct) }
+            delay(30_000)
         }
     }
     SectionTitle("Add a Friend")

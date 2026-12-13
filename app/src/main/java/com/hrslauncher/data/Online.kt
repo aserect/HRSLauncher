@@ -2,6 +2,7 @@ package com.hrslauncher.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -90,6 +91,8 @@ object Online {
         m.contains("WEAK_PASSWORD") -> "Use at least 6 characters for the password."
         m.contains("INVALID_EMAIL") -> "That email doesn't look right."
         m.contains("TOO_MANY_ATTEMPTS") -> "Too many tries. Wait a minute and try again."
+        m.contains("RESOURCE_EXHAUSTED") || m.contains("Quota exceeded", ignoreCase = true) ->
+            "HRS Online reached its free daily limit. It works again later today."
         m.contains("PERMISSION_DENIED") -> "Not allowed."
         m.contains("ALREADY_EXISTS") -> "That already exists."
         else -> m
@@ -186,6 +189,8 @@ object Online {
         http("GET", "$DOCS/$path", token = t).jsonObject
     } catch (e: OnlineException) {
         null
+    } catch (e: java.io.IOException) {
+        null   // no internet / timed out: treat as "not there" rather than failing the whole screen
     }
 
     private fun list(acct: OnlineAccount, path: String): List<JsonObject> {
@@ -313,19 +318,22 @@ object Online {
 
     // ---------------- friends ----------------
 
-    private val names = HashMap<String, String>()
+    private val names = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private fun usernameOf(acct: OnlineAccount, uid: String): String =
         names[uid] ?: (getDoc("users/$uid", acct)?.let { fieldStr(it, "username") } ?: "Unknown").also { names[uid] = it }
 
     suspend fun friends(acct: OnlineAccount): List<OnlineFriend> = withContext(Dispatchers.IO) {
-        list(acct, "users/${acct.uid}/friends").map { d ->
-            val uid = docId(d)
-            val st = getDoc("users/$uid/status/now", acct)
-            OnlineFriend(
-                uid, usernameOf(acct, uid),
-                st?.let { fieldStr(it, "playing") }, st?.let { fieldTime(it, "since") }, st?.let { fieldTime(it, "lastSeen") },
-            )
+        val ids = list(acct, "users/${acct.uid}/friends").map { docId(it) }
+        // every friend at once (not one after another), and one friend failing never hides the others
+        kotlinx.coroutines.coroutineScope {
+            ids.map { uid ->
+                async {
+                    val st = runCatching { getDoc("users/$uid/status/now", acct) }.getOrNull()
+                    val name = runCatching { usernameOf(acct, uid) }.getOrDefault(names[uid] ?: "Friend")
+                    OnlineFriend(uid, name, st?.let { fieldStr(it, "playing") }, st?.let { fieldTime(it, "since") }, st?.let { fieldTime(it, "lastSeen") })
+                }
+            }.map { it.await() }
         }.sortedWith(compareByDescending<OnlineFriend> { it.playing != null }.thenByDescending { it.lastSeen ?: 0 })
     }
 
@@ -377,6 +385,13 @@ object Online {
     suspend fun friendIds(acct: OnlineAccount): List<String> = withContext(Dispatchers.IO) { list(acct, "users/${acct.uid}/friends").map { docId(it) } }
 
     suspend fun nameOf(acct: OnlineAccount, uid: String): String = withContext(Dispatchers.IO) { usernameOf(acct, uid) }
+
+    /** Calls addressed to you, in ONE question to the server (instead of asking about every friend). */
+    suspend fun incomingCalls(acct: OnlineAccount): List<CallInfo> = withContext(Dispatchers.IO) {
+        query(acct, "", "calls", Triple("to", "EQUAL", acct.uid), limit = 10).map {
+            CallInfo(fieldStr(it, "from") ?: "", fieldStr(it, "to") ?: "", fieldStr(it, "state") ?: "", fieldStr(it, "offer"), fieldStr(it, "answer"), fieldTime(it, "at"))
+        }
+    }
 
     suspend fun call(acct: OnlineAccount, friend: String): CallInfo? = withContext(Dispatchers.IO) {
         getDoc("calls/${chatId(acct.uid, friend)}", acct)?.let {
