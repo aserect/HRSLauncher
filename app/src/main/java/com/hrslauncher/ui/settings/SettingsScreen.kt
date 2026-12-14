@@ -262,6 +262,14 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                 when (settings.lockScreen.passType) { "PIN" -> "Numpad code"; "COMBO" -> "Button combo"; "OCARINA" -> "Ocarina"; else -> "None" },
                 subtitle = "Ask for a numpad code or a button combo when HRSLauncher starts",
             ) { passMenu = true }
+            if (settings.ocarinaUnlocked) {
+                SettingsRow(
+                    Icons.Filled.MusicNote,
+                    "Ocarina",
+                    if (settings.lockScreen.passType == "OCARINA") "On" else "Off",
+                    subtitle = "Open the Song Book: unlock HRSLauncher by playing a song",
+                ) { passSetup = "OCARINA" }
+            }
             SettingsRow(Icons.Filled.Edit, "Edit Lock Screen", null, subtitle = "Add a clock, date, battery, text, pictures or your last game, and move them around") {
                 vm.navigate(Screen.LockEditor)
             }

@@ -546,7 +546,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Every first press (U/D/L/R for the D-pad, B, A, or "?" for anything else). True = swallow it. */
     fun secretInput(token: String): Boolean {
-        if (current != Screen.Settings || OpenOverlays.any) { secret.clear(); return false }
+        if (current != Screen.Settings) { secret.clear(); return false }
         secret.add(token)
         // keep only the longest tail that is still the start of the code
         val k = (secret.size downTo 1).firstOrNull { len -> secret.takeLast(len) == konami.take(len) } ?: 0
