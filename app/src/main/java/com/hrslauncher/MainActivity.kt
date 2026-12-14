@@ -162,7 +162,17 @@ class MainActivity : ComponentActivity() {
         if (first) leaveTouchMode(code)
         val gamepadButton = KeyEvent.isGamepadButton(code)
         if (first && (gamepadButton || event.isFromSource(InputDevice.SOURCE_GAMEPAD))) vm.onControllerInput(event.device)
-        if (!gamepadButton) return dispatchToUi(event)
+        if (!gamepadButton) {
+            if (first) {
+                val t = when (code) {
+                    KeyEvent.KEYCODE_DPAD_UP -> "U"; KeyEvent.KEYCODE_DPAD_DOWN -> "D"
+                    KeyEvent.KEYCODE_DPAD_LEFT -> "L"; KeyEvent.KEYCODE_DPAD_RIGHT -> "R"
+                    KeyEvent.KEYCODE_BACK -> "B"; else -> "?"
+                }
+                if (vm.secretInput(t)) return true
+            }
+            return dispatchToUi(event)
+        }
 
         if (!synthesizingTrigger && (code == KeyEvent.KEYCODE_BUTTON_L2 || code == KeyEvent.KEYCODE_BUTTON_R2)) {
             devicesWithTriggerKeys += event.deviceId
@@ -181,6 +191,10 @@ class MainActivity : ComponentActivity() {
             event.action == KeyEvent.ACTION_UP && pressed.containsKey(id) -> pressed.remove(id)
             event.action == KeyEvent.ACTION_DOWN && pressed.containsKey(id) && !first -> pressed[id]
             else -> vm.resolvePad(event.device, code).also { if (first) pressed[id] = it }
+        }
+        if (first) {
+            val t = when (button) { PadButton.BACK -> "B"; PadButton.CONFIRM -> "A"; else -> "?" }
+            if (vm.secretInput(t)) { pressed[id] = null; return true }
         }
         when (button) {
             null -> Unit

@@ -259,7 +259,7 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
             SettingsRow(
                 Icons.Filled.Password,
                 "Passcode",
-                when (settings.lockScreen.passType) { "PIN" -> "Numpad code"; "COMBO" -> "Button combo"; else -> "None" },
+                when (settings.lockScreen.passType) { "PIN" -> "Numpad code"; "COMBO" -> "Button combo"; "OCARINA" -> "Ocarina"; else -> "None" },
                 subtitle = "Ask for a numpad code or a button combo when HRSLauncher starts",
             ) { passMenu = true }
             SettingsRow(Icons.Filled.Edit, "Edit Lock Screen", null, subtitle = "Add a clock, date, battery, text, pictures or your last game, and move them around") {
@@ -420,6 +420,7 @@ fun SettingsScreen(vm: LauncherViewModel, data: LauncherData) {
                 items = buildList {
                     add(PsMenuItem("Numpad Code", Icons.Filled.Dialpad) { passMenu = false; passSetup = "PIN" })
                     add(PsMenuItem("Button Combo", Icons.Filled.SportsEsports) { passMenu = false; passSetup = "COMBO" })
+                    if (settings.ocarinaUnlocked) add(PsMenuItem("Ocarina", Icons.Filled.MusicNote) { passMenu = false; passSetup = "OCARINA" })
                     if (settings.lockScreen.hasPasscode) add(PsMenuItem("No Passcode", Icons.Filled.LockOpen) { passMenu = false; passSetup = "NONE" })
                 },
                 onDismiss = { passMenu = false },
