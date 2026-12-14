@@ -542,12 +542,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- secret: Up Up Down Down Left Right Left Right B A in Settings unlocks the Ocarina passcode ----------
     private val secret = mutableListOf<String>()
-    private val konami = listOf("U", "U", "D", "D", "L", "R", "L", "R", "B", "A")
+    private val konami = listOf("U", "U", "D", "D", "L", "R", "L", "R", "*", "*")   // * = B or A, any layout
 
     /** Every first press (U/D/L/R for the D-pad, B, A, or "?" for anything else). True = swallow it. */
     fun secretInput(token: String): Boolean {
         if (current != Screen.Settings || OpenOverlays.any) { secret.clear(); return false }
-        secret.add(token)
+        val t = if (token == "A" || token == "B") "*" else token
+        secret.add(t)
         // keep only the longest tail that is still the start of the code
         val k = (secret.size downTo 1).firstOrNull { len -> secret.takeLast(len) == konami.take(len) } ?: 0
         while (secret.size > k) secret.removeAt(0)
@@ -562,7 +563,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             return true
         }
         // the B that continues the code must not leave Settings
-        return k == konami.size - 1 && token == "B"
+        return k >= konami.size - 2 && t == "*" && secret.size >= konami.size - 1
     }
 
     /** True when HRSLauncher is the device's home screen. */
