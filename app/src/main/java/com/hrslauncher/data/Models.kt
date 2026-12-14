@@ -206,7 +206,7 @@ data class LauncherSettings(
     val jingles: Boolean = true,
     /** Jingle loudness, 0..1. */
     val jingleVolume: Float = 0.7f,
-    /** The secret Ocarina passcode was found (Up Up Down Down Left Right Left Right B A in Settings). */
+    /** The secret Ocarina passcode was found (Up Up Down Down Left Right Left Right in Settings). */
     val ocarinaUnlocked: Boolean = false,
 )
 
