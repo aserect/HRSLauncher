@@ -535,7 +535,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The game now selected on a home or library screen (null = something else is), for its jingle. */
-    fun hoverGame(game: GameEntry?) = com.hrslauncher.data.Jingles.want(game?.jingle, game?.jingleVolume ?: 1f, game?.jingleStartMs ?: 0, game?.jingleEndMs ?: 0)
+    fun hoverGame(game: GameEntry?) {
+        com.hrslauncher.data.Jingles.want(game?.jingle, game?.jingleVolume ?: 1f, game?.jingleStartMs ?: 0, game?.jingleEndMs ?: 0)
+        com.hrslauncher.data.StickLight.hover(ctx, game?.stickColor)
+    }
 
     /** True when HRSLauncher is the device's home screen. */
     fun isHomeApp(): Boolean {

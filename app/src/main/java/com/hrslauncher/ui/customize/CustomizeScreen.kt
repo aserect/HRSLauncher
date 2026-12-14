@@ -115,6 +115,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
     // music played while the game is selected on the home menu
     var jingle by remember { mutableStateOf(game.jingle) }
     var jingleVol by remember { mutableStateOf(game.jingleVolume) }
+    var stickColor by remember { mutableStateOf(game.stickColor) }
     // how the Showcase 3D model sits: size, place, angle, spin
     var pose by remember { mutableStateOf(game.modelPose) }
     // trim: the part of the file that plays (end 0 = 8 seconds after the start)
@@ -337,6 +338,7 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
             titleFont = titleFont,
             jingle = jingle,
             jingleVolume = jingleVol,
+            stickColor = stickColor,
             modelPose = pose,
             jingleStartMs = if (jingle != null) jStart else 0,
             jingleEndMs = if (jingle != null) jEnd else 0,
@@ -580,6 +582,24 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
                     style = psStyle(18, color = Ps.TextDim),
                     modifier = Modifier.padding(top = 8.u),
                 )
+                FieldLabel("Joystick Light Colour (while this game is selected)" + if (stickColor != null) "  (set)" else "")
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    STICK_COLORS.forEach { c ->
+                        com.hrslauncher.ui.profiles.ColorSwatch(Color(c), stickColor == c, Modifier.padding(end = 16.u)) {
+                            stickColor = c
+                            com.hrslauncher.data.StickLight.hover(ctx, c)
+                        }
+                    }
+                    PsPillButton("Follow the Screen", {
+                        stickColor = null
+                        com.hrslauncher.data.StickLight.hover(ctx, null)
+                    }, icon = Icons.Filled.Restore, width = 340, height = 72, textSize = 24)
+                }
+                Text(
+                    "The joystick lights turn this colour when you land on the game, like its jingle. Needs Joystick Lights on (Settings, Joystick Lights).",
+                    style = psStyle(18, color = Ps.TextDim),
+                    modifier = Modifier.padding(top = 8.u),
+                )
                 Spacer(Modifier.height(20.u))
                 Text("Find a jingle online", style = psStyle(22, color = Ps.Text))
                 Spacer(Modifier.height(10.u))
@@ -671,6 +691,12 @@ fun CustomizeScreen(vm: LauncherViewModel, data: LauncherData, gameId: String) {
         }
     }
 }
+
+/** Colours offered for a game's joystick lights. */
+private val STICK_COLORS = listOf(
+    0xFFFF2D2D, 0xFFFF8A00, 0xFFFFD500, 0xFF3DFF4A, 0xFF00E5C0, 0xFF00B7FF,
+    0xFF2D5BFF, 0xFF8A3DFF, 0xFFFF3DD8, 0xFFFFFFFF,
+).map { it.toInt() }
 
 @Composable
 private fun FieldLabel(text: String) {

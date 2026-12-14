@@ -39,6 +39,8 @@ data class GameEntry(
     val jingleVolume: Float = 1f,
     /** Trim: where the jingle starts in its file, and where it stops (0 = 8 seconds after the start). */
     val jingleStartMs: Long = 0L,
+    /** Joystick light colour (ARGB) while this game is selected on the home menu; null = lights follow the screen. */
+    val stickColor: Int? = null,
     /** Size, place and angle of the Showcase 3D model. */
     val modelPose: ModelPose = ModelPose(),
     val jingleEndMs: Long = 0L,

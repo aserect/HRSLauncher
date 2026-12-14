@@ -241,7 +241,7 @@ fun ProfileEditorScreen(vm: LauncherViewModel, data: LauncherData, profileId: St
 }
 
 @Composable
-private fun ColorSwatch(color: Color, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ColorSwatch(color: Color, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val ring by animateFocus(focused)

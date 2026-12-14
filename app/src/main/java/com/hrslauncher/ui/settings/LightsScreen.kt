@@ -58,6 +58,7 @@ import java.io.File
 
 private const val GLOW = "com.stickglow.app"
 private const val GLOW_MIN_VERSION = 2
+private const val GLOW_LATEST = 3
 
 private data class GlowState(val running: Boolean = false, val status: String = "", val split: Boolean = false, val vivid: Boolean = true, val brightness: Int = 24)
 
@@ -129,7 +130,7 @@ fun LightsScreen(vm: LauncherViewModel, data: LauncherData) {
                 val file = withContext(Dispatchers.IO) {
                     File(ctx.cacheDir, "stickglow.apk").also { f -> ctx.assets.open("stickglow.apk").use { a -> f.outputStream().use { a.copyTo(it) } } }
                 }
-                withContext(Dispatchers.IO) { ApkInstaller.install(ctx, ApkMeta(GLOW, "Stick Glow", "1.1", file)) }
+                withContext(Dispatchers.IO) { ApkInstaller.install(ctx, ApkMeta(GLOW, "Stick Glow", "1.2", file)) }
                 vm.showToast("Installing the light helper…")
             } catch (e: Exception) {
                 vm.showToast("Couldn't install it: ${e.message}")
@@ -162,6 +163,9 @@ fun LightsScreen(vm: LauncherViewModel, data: LauncherData) {
             } else {
                 val g = glow
                 SectionTitle("Lights")
+                if (version < GLOW_LATEST) {
+                    SettingsRow(Icons.Filled.Download, "Update Light Helper", null, subtitle = "Adds a light colour for each game (set it in Customize)") { installHelper() }
+                }
                 SettingsRow(
                     Icons.Filled.FlashOn,
                     "Follow the Screen",
