@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,14 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -53,12 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.hrslauncher.data.NowPlaying
-import com.hrslauncher.data.WebArt
-import com.hrslauncher.ui.LauncherViewModel
 import com.hrslauncher.ui.components.PsPillButton
-import com.hrslauncher.ui.components.PsTextField
 import com.hrslauncher.ui.components.RequestInitialFocus
 import com.hrslauncher.ui.components.RestoreFocusOnClose
 import com.hrslauncher.ui.components.TrackOverlay
@@ -70,14 +62,14 @@ import com.hrslauncher.ui.nintendo.nintendoClickable
 import com.hrslauncher.ui.theme.u
 import kotlinx.coroutines.delay
 
-private val SpotifyGreen = Color(0xFF1ED760)
+private val Accent = Color(0xFF6FB6FF)
 
 private fun time(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(s / 60, s % 60)
 }
 
-/** Ticks every half second so the song position moves. */
+/** Ticks every half second so the position moves. */
 @Composable
 private fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(0L) }
@@ -97,16 +89,13 @@ private fun Art(track: NowPlaying.Track?, size: Int) {
     val bmp = track?.art
     Box(Modifier.size(size.u).clip(RoundedCornerShape((size / 8).u)).background(Color(0xFF2A2A30)), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.MusicNote, null, tint = SpotifyGreen, modifier = Modifier.size((size / 2).u))
+        else Icon(Icons.Filled.MusicNote, null, tint = Accent, modifier = Modifier.size((size / 2).u))
     }
 }
 
-/**
- * The little bar at the top of the Showcase home: album cover, song, artist and how far in it is.
- * Tap it (or press A on it) to skip songs or search for one to play.
- */
+/** Whether the bar has anything to show: something loaded, or not set up yet (then it offers to). */
 @Composable
-fun NowPlayingPill(requester: FocusRequester, downTo: FocusRequester, onFocused: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun rememberNowPlayingVisible(): Boolean {
     val ctx = LocalContext.current
     val track by NowPlaying.track.collectAsStateWithLifecycle()
     var access by remember { mutableStateOf(NowPlaying.hasAccess(ctx)) }
@@ -119,6 +108,18 @@ fun NowPlayingPill(requester: FocusRequester, downTo: FocusRequester, onFocused:
             delay(3000)
         }
     }
+    return !access || track != null
+}
+
+/**
+ * The little bar at the top of the Showcase home: the cover or video picture, the title, who it's by
+ * and how far in it is. Tap it (or press A on it) for Back / Pause / Skip.
+ */
+@Composable
+fun NowPlayingPill(requester: FocusRequester, downTo: FocusRequester, onFocused: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val track by NowPlaying.track.collectAsStateWithLifecycle()
+    val access = NowPlaying.hasAccess(ctx)
     val now = rememberNow()
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
@@ -127,7 +128,7 @@ fun NowPlayingPill(requester: FocusRequester, downTo: FocusRequester, onFocused:
     Row(
         modifier
             .height(72.u)
-            .width(600.u)
+            .width(if (access) 600.u else 470.u)
             .focusRequester(requester)
             .focusProperties { down = downTo }
             .onFocusChanged { if (it.isFocused) onFocused() }
@@ -144,58 +145,40 @@ fun NowPlayingPill(requester: FocusRequester, downTo: FocusRequester, onFocused:
         Art(t, 56)
         Spacer(Modifier.width(14.u))
         Column(Modifier.weight(1f)) {
-            when {
-                !access -> {
-                    Text("Connect Spotify", style = psStyle(24, FontWeight.SemiBold, Color.White), maxLines = 1)
-                    Text("Tap, then turn on HRSLauncher Now Playing", style = psStyle(18, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!access || t == null) {
+                Text("Show What's Playing", style = psStyle(24, FontWeight.SemiBold, Color.White), maxLines = 1)
+                Text("Tap, then turn on HRSLauncher Now Playing", style = psStyle(18, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                val pos = if (now >= 0) t.positionNow() else 0L
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t.title, style = psStyle(22, FontWeight.SemiBold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    val by = t.artist.ifBlank { t.appName }
+                    if (by.isNotBlank()) Text("  ·  $by", style = psStyle(20, color = Color.White.copy(alpha = 0.65f)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 }
-                t == null -> {
-                    Text("Nothing playing", style = psStyle(24, FontWeight.SemiBold, Color.White), maxLines = 1)
-                    Text("Tap to search for a song", style = psStyle(18, color = Color.White.copy(alpha = 0.6f)), maxLines = 1)
-                }
-                else -> {
-                    val pos = if (now >= 0) t.positionNow() else 0L
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t.title, style = psStyle(22, FontWeight.SemiBold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Text("  ·  " + t.artist, style = psStyle(20, color = Color.White.copy(alpha = 0.65f)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    }
-                    Spacer(Modifier.height(6.u))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(time(pos), style = psStyle(16, color = Color.White.copy(alpha = 0.7f)))
-                        Spacer(Modifier.width(8.u))
-                        Progress(if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f, Modifier.weight(1f), 5)
-                        Spacer(Modifier.width(8.u))
-                        Text(time(t.durationMs), style = psStyle(16, color = Color.White.copy(alpha = 0.7f)))
-                    }
+                Spacer(Modifier.height(6.u))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(time(pos), style = psStyle(16, color = Color.White.copy(alpha = 0.7f)))
+                    Spacer(Modifier.width(8.u))
+                    Progress(if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f, Modifier.weight(1f), 5)
+                    Spacer(Modifier.width(8.u))
+                    Text(if (t.durationMs > 0) time(t.durationMs) else "--:--", style = psStyle(16, color = Color.White.copy(alpha = 0.7f)))
                 }
             }
         }
         Spacer(Modifier.width(10.u))
-        Icon(if (track?.playing == true) Icons.Filled.Pause else Icons.Filled.MusicNote, null, tint = SpotifyGreen, modifier = Modifier.size(30.u))
+        Icon(if (track?.playing == true) Icons.Filled.PlayArrow else Icons.Filled.Pause, null, tint = Accent, modifier = Modifier.size(30.u))
         Spacer(Modifier.width(8.u))
     }
 }
 
-/** Opened from the bar: the song big, skip / play controls, and search to play something else on Spotify. */
+/** Opened from the bar: what's playing, big, with Back / Pause / Skip. */
 @Composable
-fun NowPlayingPanel(vm: LauncherViewModel, onClose: () -> Unit) {
+fun NowPlayingPanel(onClose: () -> Unit) {
     TrackOverlay()
     RestoreFocusOnClose()
     BackHandler(onBack = onClose)
-    val ctx = LocalContext.current
     val track by NowPlaying.track.collectAsStateWithLifecycle()
     val now = rememberNow()
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<WebArt.Song>>(emptyList()) }
-    var searching by remember { mutableStateOf(false) }
-    LaunchedEffect(query) {
-        val q = query.trim()
-        if (q.length < 2) { results = emptyList(); return@LaunchedEffect }
-        delay(450)
-        searching = true
-        results = runCatching { WebArt.songs(q) }.getOrDefault(emptyList()).take(12)
-        searching = false
-    }
     val playFocus = remember { FocusRequester() }
     RequestInitialFocus(playFocus)
     Box(
@@ -205,99 +188,46 @@ fun NowPlayingPanel(vm: LauncherViewModel, onClose: () -> Unit) {
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onClose() },
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
+        Row(
             Modifier
                 .padding(top = 60.u)
-                .width(1300.u)
+                .width(1200.u)
                 .clip(RoundedCornerShape(28.u))
                 .background(Color(0xF0141418))
                 .border(2.u, Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.u))
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
                 .padding(40.u),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             val t = track
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Art(t, 200)
-                Spacer(Modifier.width(36.u))
-                Column(Modifier.weight(1f)) {
-                    Text(if (t?.app == NowPlaying.SPOTIFY || t == null) "SPOTIFY" else "NOW PLAYING", style = psStyle(18, FontWeight.Bold, SpotifyGreen))
-                    Text(t?.title ?: "Nothing playing", style = psStyle(40, FontWeight.Bold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(t?.artist ?: "Search below to play a song", style = psStyle(26, color = Color.White.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (t != null) {
-                        val pos = if (now >= 0) t.positionNow() else 0L
-                        Spacer(Modifier.height(18.u))
-                        Progress(if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f, Modifier.fillMaxWidth(), 8)
-                        Spacer(Modifier.height(6.u))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(time(pos), style = psStyle(18, color = Color.White.copy(alpha = 0.7f)))
-                            Text(time(t.durationMs), style = psStyle(18, color = Color.White.copy(alpha = 0.7f)))
-                        }
-                    }
+            Art(t, 220)
+            Spacer(Modifier.width(36.u))
+            Column(Modifier.weight(1f)) {
+                Text((t?.appName ?: "").uppercase(), style = psStyle(18, FontWeight.Bold, Accent))
+                Text(t?.title ?: "Nothing playing", style = psStyle(40, FontWeight.Bold, Color.White), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val artist = t?.artist.orEmpty()
+                if (artist.isNotBlank()) Text(artist, style = psStyle(26, color = Color.White.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (t != null) {
+                    val pos = if (now >= 0) t.positionNow() else 0L
                     Spacer(Modifier.height(18.u))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.u)) {
-                        PsPillButton("Back", { NowPlaying.previous() }, icon = Icons.Filled.SkipPrevious, width = 180, height = 70, textSize = 24)
-                        PsPillButton(
-                            if (t?.playing == true) "Pause" else "Play", { NowPlaying.playPause() },
-                            Modifier.focusRequester(playFocus),
-                            icon = if (t?.playing == true) Icons.Filled.Pause else Icons.Filled.PlayArrow, width = 200, height = 70, textSize = 24, strong = true,
-                        )
-                        PsPillButton("Skip", { NowPlaying.next() }, icon = Icons.Filled.SkipNext, width = 180, height = 70, textSize = 24)
-                        if (NowPlaying.spotifyInstalled(ctx)) {
-                            PsPillButton("Open Spotify", { NowPlaying.openSpotify(ctx) }, icon = Icons.Filled.OpenInNew, width = 260, height = 70, textSize = 24)
-                        }
+                    Progress(if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f, Modifier.fillMaxWidth(), 8)
+                    Spacer(Modifier.height(6.u))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(time(pos), style = psStyle(18, color = Color.White.copy(alpha = 0.7f)))
+                        Text(if (t.durationMs > 0) time(t.durationMs) else "--:--", style = psStyle(18, color = Color.White.copy(alpha = 0.7f)))
                     }
                 }
-            }
-            Spacer(Modifier.height(30.u))
-            PsTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search for a song or artist",
-                title = "Play on Spotify",
-                maxLength = 60,
-                leading = Icons.Filled.Search,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(16.u))
-            when {
-                !NowPlaying.spotifyInstalled(ctx) -> Text("Install Spotify and sign in to play songs from here.", style = psStyle(20, color = Color.White.copy(alpha = 0.6f)))
-                searching && results.isEmpty() -> Text("Searching…", style = psStyle(20, color = Color.White.copy(alpha = 0.6f)))
-                query.isNotBlank() && results.isEmpty() -> Text("No songs found.", style = psStyle(20, color = Color.White.copy(alpha = 0.6f)))
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(18.u)) {
-                results.forEach { song ->
-                    SongResult(song) {
-                        NowPlaying.playSearch(ctx, "${song.title} ${song.artist}")
-                        vm.showToast("Playing \"${song.title}\" on Spotify")
-                    }
+                Spacer(Modifier.height(22.u))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.u)) {
+                    PsPillButton("Back", { NowPlaying.previous() }, icon = Icons.Filled.SkipPrevious, width = 180, height = 70, textSize = 24)
+                    PsPillButton(
+                        if (t?.playing == true) "Pause" else "Play", { NowPlaying.playPause() },
+                        Modifier.focusRequester(playFocus),
+                        icon = if (t?.playing == true) Icons.Filled.Pause else Icons.Filled.PlayArrow, width = 200, height = 70, textSize = 24, strong = true,
+                    )
+                    PsPillButton("Skip", { NowPlaying.next() }, icon = Icons.Filled.SkipNext, width = 180, height = 70, textSize = 24)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SongResult(song: WebArt.Song, onClick: () -> Unit) {
-    val src = remember { MutableInteractionSource() }
-    val focused by src.collectIsFocusedAsState()
-    val ring by animateFocus(focused)
-    val shape = RoundedCornerShape(16.u)
-    Column(
-        Modifier
-            .width(190.u)
-            .focusSound()
-            .focusRing(ring, shape, 3.u, 8.u)
-            .clip(shape)
-            .background(Color.White.copy(alpha = if (focused) 0.16f else 0.05f))
-            .nintendoClickable(src, onClick)
-            .padding(12.u),
-    ) {
-        AsyncImage(
-            model = song.artwork, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(166.u).clip(RoundedCornerShape(10.u)).background(Color(0xFF2A2A30)),
-        )
-        Spacer(Modifier.height(8.u))
-        Text(song.title, style = psStyle(20, FontWeight.SemiBold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(song.artist, style = psStyle(17, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

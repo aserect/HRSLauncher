@@ -1,6 +1,5 @@
 package com.hrslauncher.data
 
-import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -9,11 +8,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
@@ -28,15 +25,13 @@ class MediaListener : NotificationListenerService() {
     override fun onListenerConnected() { NowPlaying.refresh(this) }
 }
 
-/**
- * What Spotify (or another music app) is playing right now, read from Android's media controls:
- * no Spotify login or developer key is needed, just being signed in to the Spotify app.
- */
+/** What's playing on this device right now (a song or a video, in any app), read from Android's media controls. */
 object NowPlaying {
-    const val SPOTIFY = "com.spotify.music"
 
     data class Track(
         val app: String,
+        /** The app's name, e.g. "YouTube". */
+        val appName: String,
         val title: String,
         val artist: String,
         val art: Bitmap?,
@@ -58,8 +53,6 @@ object NowPlaying {
     private val main = Handler(Looper.getMainLooper())
 
     fun hasAccess(ctx: Context) = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
-
-    fun spotifyInstalled(ctx: Context) = runCatching { ctx.packageManager.getPackageInfo(SPOTIFY, 0); true }.getOrDefault(false)
 
     /** Opens Android's "Notification access" page so you can turn HRSLauncher on there. */
     fun requestAccess(ctx: Context) {
@@ -91,10 +84,10 @@ object NowPlaying {
     private var lastCtx: Context? = null
     private fun refreshLater() { lastCtx?.let { c -> main.postDelayed({ refresh(c) }, 500) } }
 
-    /** Spotify first; otherwise whichever app is playing. */
+    /** Whichever app is playing; otherwise the most recent one that has something loaded. */
     private fun pick(list: List<MediaController>) {
-        val best = list.firstOrNull { it.packageName == SPOTIFY }
-            ?: list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val best = list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: list.firstOrNull { it.metadata != null }
         if (best?.sessionToken == controller?.sessionToken) { publish(); return }
         controller?.unregisterCallback(callback)
         controller = best
@@ -107,8 +100,10 @@ object NowPlaying {
         val md = c?.metadata
         if (c == null || md == null) { _track.value = null; return }
         val st = c.playbackState
+        val label = lastCtx?.let { ctx -> runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(c.packageName, 0)).toString() }.getOrNull() } ?: ""
         _track.value = Track(
             app = c.packageName,
+            appName = label,
             title = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: "",
             artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: "",
             art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART),
@@ -126,32 +121,6 @@ object NowPlaying {
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
     fun seekTo(ms: Long) { controller?.transportControls?.seekTo(ms) }
-
-    /**
-     * Plays the best match for [query] on Spotify. Uses Spotify's own media controls when it's
-     * running (stays in HRSLauncher); otherwise asks the Spotify app to play it.
-     */
-    fun playSearch(ctx: Context, query: String) {
-        lastCtx = ctx.applicationContext
-        val c = controller?.takeIf { it.packageName == SPOTIFY }
-        if (c != null) {
-            runCatching { c.transportControls.playFromSearch(query, Bundle()); return }
-        }
-        val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-            .setPackage(SPOTIFY)
-            .putExtra(SearchManager.QUERY, query)
-            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { ctx.startActivity(i) }.onFailure {
-            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:search:" + android.net.Uri.encode(query))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
-        refreshLater()
-    }
-
-    /** Opens the Spotify app. */
-    fun openSpotify(ctx: Context) {
-        ctx.packageManager.getLaunchIntentForPackage(SPOTIFY)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { ctx.startActivity(it) } }
-    }
 
     fun remember(ctx: Context) { lastCtx = ctx.applicationContext }
 }

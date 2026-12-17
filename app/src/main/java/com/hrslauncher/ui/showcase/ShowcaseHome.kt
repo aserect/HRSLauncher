@@ -249,11 +249,13 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                 Spacer(Modifier.width(10.u))
                 TabChip("Media", tab == Category.MEDIA, requester("tab:media"), { lastFocus = "tab:media" }, downTo = requester(selected)) { switchTab(Category.MEDIA) }
             }
-            // ---- now playing on Spotify, top middle
-            NowPlayingPill(
-                requester("pill:music"), downTo = requester(selected), onFocused = { lastFocus = "pill:music" }, onOpen = { musicOpen = true },
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = 34.u),
-            )
+            // ---- what's playing on this device (a song or a video), top middle; hidden when nothing is
+            if (rememberNowPlayingVisible()) {
+                NowPlayingPill(
+                    requester("pill:music"), downTo = requester(selected), onFocused = { lastFocus = "pill:music" }, onOpen = { musicOpen = true },
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = 34.u),
+                )
+            }
             // ---- top-right: status, then Options and Settings pills
             GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-50).u, y = 34.u)) {
                 StatusCluster(data.settings.use24h, Modifier.padding(horizontal = 14.u), color = Color.White)
@@ -315,7 +317,7 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
             profileMenuAlignment = Alignment.TopStart,
             profileMenuOffset = 50.u to 140.u + stageTop,
         )
-        if (musicOpen) NowPlayingPanel(vm) { musicOpen = false; refocus() }
+        if (musicOpen) NowPlayingPanel { musicOpen = false; refocus() }
     }
 }
 
