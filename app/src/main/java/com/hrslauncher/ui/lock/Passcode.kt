@@ -46,7 +46,7 @@ import java.security.MessageDigest
 import kotlin.math.roundToInt
 
 /** What the lock screen asks for. */
-fun passHint(type: String) = when (type) { "PIN" -> "Your numpad code"; "OCARINA" -> "Play your song with L, R, A, Y and X"; else -> "Your button combo" }
+fun passHint(type: String) = if (type == "PIN") "Your numpad code" else "Your button combo"
 
 /** The saved form of a code: a SHA-256 of its type and value, so the code itself is never stored. */
 fun passcodeHash(type: String, code: String): String =
@@ -89,10 +89,6 @@ fun PasscodeEntry(
     onEntered: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    if (type == "OCARINA") {
-        OcarinaEntry(title, hint, length, wrong, onEntered, onCancel)
-        return
-    }
     BackHandler(onBack = onCancel)
     val entered = remember(type, title) { mutableStateListOf<String>() }
     val shake = remember { Animatable(0f) }
@@ -227,7 +223,6 @@ fun PasscodeSetup(
     var verified by remember { mutableStateOf(!current.hasPasscode) }
     var first by remember { mutableStateOf<String?>(null) }
     var wrong by remember { mutableStateOf(0) }
-    var ownSong by remember { mutableStateOf(false) }
     when {
         !verified -> PasscodeEntry(
             type = current.passType,
@@ -248,33 +243,14 @@ fun PasscodeSetup(
             onCancel = onClose,
         )
         newType == "NONE" -> LaunchedEffect(Unit) { onClose() }
-        newType == "OCARINA" && !ownSong -> SongBookScreen(
-            afterSong = current.ocarinaSong,
-            onPick = { notes ->
-                onSave(current.copy(passType = "OCARINA", passHash = passcodeHash("OCARINA", com.hrslauncher.data.Ocarina.code(notes)), passLength = notes.size))
-                onMessage("Passcode set. Play it on the lock screen to get in.")
-                onClose()
-            },
-            onOwnSong = { ownSong = true },
-            onAfterSong = { path ->
-                if (current.ocarinaSong != path) com.hrslauncher.data.ImageStore.delete(current.ocarinaSong)
-                onSave(current.copy(ocarinaSong = path))
-                onMessage(if (path != null) "Music added." else "Music removed.")
-            },
-            onClose = onClose,
-        )
         first == null -> PasscodeEntry(
             type = newType,
-            title = when (newType) { "PIN" -> "Choose a Numpad Code"; "OCARINA" -> "Write Your Own Song"; else -> "Choose a Button Combo" },
-            hint = when (newType) {
-                "PIN" -> "$PIN_MIN to $PIN_MAX digits, then OK"
-                "OCARINA" -> "${com.hrslauncher.data.Ocarina.MIN} to ${com.hrslauncher.data.Ocarina.MAX} notes with L, R, A, Y and X, then Start (or Done)"
-                else -> "$COMBO_MIN to $COMBO_MAX presses of the D-pad, face buttons or shoulder buttons"
-            },
+            title = if (newType == "PIN") "Choose a Numpad Code" else "Choose a Button Combo",
+            hint = if (newType == "PIN") "$PIN_MIN to $PIN_MAX digits, then OK" else "$COMBO_MIN to $COMBO_MAX presses of the D-pad, face buttons or shoulder buttons",
             length = null,
             wrong = wrong,
             onEntered = { first = it },
-            onCancel = { if (ownSong) ownSong = false else onClose() },
+            onCancel = onClose,
         )
         else -> PasscodeEntry(
             type = newType,
@@ -285,7 +261,6 @@ fun PasscodeSetup(
             onEntered = { again ->
                 if (again == first) {
                     val n = if (newType == "PIN") again.length else again.split(",").size
-                    if (newType == "OCARINA") com.hrslauncher.data.Ocarina.playSong(parseOcarina(again), gapMs = 240)
                     onSave(current.copy(passType = newType, passHash = passcodeHash(newType, again), passLength = n))
                     onMessage("Passcode set. You'll need it when HRSLauncher starts.")
                     onClose()

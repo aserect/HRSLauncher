@@ -209,7 +209,6 @@ fun CustomLockScreen(vm: LauncherViewModel, data: LauncherData, onContinue: () -
     var done by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(0) }
-    var solved by remember { mutableStateOf<String?>(null) }
     val unlock = {
         if (!done) {
             done = true
@@ -231,23 +230,14 @@ fun CustomLockScreen(vm: LauncherViewModel, data: LauncherData, onContinue: () -
     ) {
         LockBackground(lock)
         LockStage(lock, data.settings.use24h, recent, selected = null)
-        val code = solved
-        if (code != null) {
-            OcarinaSolved(parseOcarina(code), lock.ocarinaSong?.takeIf { java.io.File(it).exists() }) { unlock() }
-        } else if (asking) {
+        if (asking) {
             PasscodeEntry(
                 type = lock.passType,
-                title = if (lock.passType == "OCARINA") "Play Your Song" else "Enter Passcode",
+                title = "Enter Passcode",
                 hint = passHint(lock.passType),
                 length = lock.passLength,
                 wrong = wrong,
-                onEntered = { code ->
-                    when {
-                        passcodeHash(lock.passType, code) != lock.passHash -> wrong++
-                        lock.passType == "OCARINA" -> solved = code
-                        else -> unlock()
-                    }
-                },
+                onEntered = { code -> if (passcodeHash(lock.passType, code) == lock.passHash) unlock() else wrong++ },
                 onCancel = { asking = false; scope.launch { delay(60); focus.safeRequest() } },
             )
         } else Text(

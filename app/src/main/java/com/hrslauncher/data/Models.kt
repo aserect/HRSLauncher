@@ -145,9 +145,7 @@ data class LockScreen(
         LockItem("date", "DATE", 0.5f, 0.56f, 1f),
         LockItem("battery", "BATTERY", 0.92f, 0.07f, 0.8f),
     ),
-    /** Music played after the Ocarina passcode is played right (null = none). */
-    val ocarinaSong: String? = null,
-    /** "NONE", "PIN" (numpad code), "COMBO" (button combo) or "OCARINA" (a song from the Song Book). */
+    /** "NONE", "PIN" (numpad code), or "COMBO" (button combo). */
     val passType: String = "NONE",
     /** SHA-256 of the code; the code itself is never saved. */
     val passHash: String? = null,
@@ -156,7 +154,7 @@ data class LockScreen(
 ) {
     /** Shown when HRSLauncher starts: turned on, or a passcode is set. */
     val active: Boolean get() = enabled || hasPasscode
-    val hasPasscode: Boolean get() = passType != "NONE" && passHash != null
+    val hasPasscode: Boolean get() = (passType == "PIN" || passType == "COMBO") && passHash != null
 }
 
 @Serializable
@@ -206,8 +204,6 @@ data class LauncherSettings(
     val jingles: Boolean = true,
     /** Jingle loudness, 0..1. */
     val jingleVolume: Float = 0.7f,
-    /** The secret Ocarina passcode was found (Up Up Down Down Left Right Left Right in Settings). */
-    val ocarinaUnlocked: Boolean = false,
 )
 
 @Serializable

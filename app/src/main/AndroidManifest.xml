@@ -46,6 +46,11 @@
     <queries>
         <!-- the joystick-light helper (Stick Glow), run from Settings > Joystick Lights -->
         <package android:name="com.stickglow.app" />
+        <!-- Spotify: the now-playing bar on the Showcase home -->
+        <package android:name="com.spotify.music" />
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -106,6 +111,17 @@
         <receiver
             android:name=".data.OnlineAlertsReceiver"
             android:exported="false" />
+
+        <!-- lets HRSLauncher see the song Spotify is playing (Notification access); reads no notifications -->
+        <service
+            android:name=".data.MediaListener"
+            android:exported="true"
+            android:label="HRSLauncher Now Playing"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".data.VoiceService"

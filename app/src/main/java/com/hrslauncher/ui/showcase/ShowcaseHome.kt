@@ -137,15 +137,18 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
     }
     val scope = rememberCoroutineScope()
     val state = remember { NintendoHomeState() }
-    val games = remember(profile.games) { profile.gamesIn(Category.GAME) }
+    // Games or Media, like the PS5 home (L1 / R1 or the tabs at the top left)
+    val tab = vm.homeTab
+    val games = remember(profile.games, tab) { profile.gamesIn(tab) }
+    var musicOpen by remember { mutableStateOf(false) }
     val keys = remember(games) { games.map { it.id } + ADD + ALL }
     val apps by vm.apps.collectAsStateWithLifecycle()
     val installed = remember(apps) { apps.map { it.packageName }.toSet() }
     fun isInstalled(g: GameEntry) = !vm.appsLoaded || g.packageName in installed
 
-    var selectedKey by remember { mutableStateOf(vm.homeSelection[Category.GAME]?.takeIf { it in keys } ?: keys.first()) }
+    var selectedKey by remember(tab) { mutableStateOf(vm.homeSelection[tab]?.takeIf { it in keys } ?: keys.first()) }
     val selected = selectedKey.takeIf { it in keys } ?: keys.first()
-    LaunchedEffect(selected) { vm.homeSelection[Category.GAME] = selected }
+    LaunchedEffect(selected, tab) { vm.homeSelection[tab] = selected }
     LaunchedEffect(selected, games) { vm.hoverGame(games.firstOrNull { it.id == selected }) }
     val game = games.firstOrNull { it.id == selected }
 
@@ -167,12 +170,19 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
 
     fun activate(k: String) {
         when (k) {
-            ADD -> vm.navigate(Screen.AddGame(Category.GAME))
-            ALL -> vm.navigate(Screen.Library(Category.GAME))
+            ADD -> vm.navigate(Screen.AddGame(tab))
+            ALL -> vm.navigate(Screen.Library(tab))
             else -> games.firstOrNull { it.id == k }?.let { state.play(vm, it, isInstalled(it)) }
         }
     }
-    val overlayOpen = state.menuFor != null || state.profileMenu || state.statsOpen || state.confirmRemove != null || state.launching != null
+    val overlayOpen = state.menuFor != null || state.profileMenu || state.statsOpen || state.confirmRemove != null || state.launching != null || musicOpen
+    fun switchTab(to: Category) {
+        if (to == tab) return
+        vm.homeTab = to
+        val k = vm.homeSelection[to]
+        lastFocus = null
+        scope.launch { delay(60); (k?.let { requester(it) } ?: requester(ADD)).safeRequest() || requester(ALL).safeRequest() }
+    }
 
     BoxWithConstraints(
         Modifier
@@ -182,6 +192,8 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                 when (e.key) {
                     Key.ButtonY -> { vm.navigate(Screen.Search); true }
                     Key.ButtonX -> { vm.switchUser(); true }
+                    Key.ButtonL1 -> { switchTab(Category.GAME); true }
+                    Key.ButtonR1 -> { switchTab(Category.MEDIA); true }
                     else -> false
                 }
             }
@@ -219,7 +231,7 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                     modifier = Modifier.align(if (model != null) Alignment.BottomCenter else Alignment.Center).padding(bottom = if (model != null) 10.u else 0.u),
                     label = "title",
                 ) { g ->
-                    TitleLogo(g, selected)
+                    TitleLogo(g, selected, tab)
                 }
             }
 
@@ -231,13 +243,24 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                 Spacer(Modifier.width(10.u))
                 PillIcon(Icons.Filled.Group, requester("pill:users"), { lastFocus = "pill:users" }, downTo = requester(selected)) { vm.switchUser() }
             }
+            // ---- Games / Media tabs, under the left pill
+            Row(Modifier.offset(x = 50.u, y = 140.u), verticalAlignment = Alignment.CenterVertically) {
+                TabChip("Games", tab == Category.GAME, requester("tab:games"), { lastFocus = "tab:games" }, downTo = requester(selected)) { switchTab(Category.GAME) }
+                Spacer(Modifier.width(10.u))
+                TabChip("Media", tab == Category.MEDIA, requester("tab:media"), { lastFocus = "tab:media" }, downTo = requester(selected)) { switchTab(Category.MEDIA) }
+            }
+            // ---- now playing on Spotify, top middle
+            NowPlayingPill(
+                requester("pill:music"), downTo = requester(selected), onFocused = { lastFocus = "pill:music" }, onOpen = { musicOpen = true },
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = 34.u),
+            )
             // ---- top-right: status, then Options and Settings pills
             GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-50).u, y = 34.u)) {
                 StatusCluster(data.settings.use24h, Modifier.padding(horizontal = 14.u), color = Color.White)
             }
             Row(Modifier.align(Alignment.TopEnd).offset(x = (-50).u, y = 140.u), verticalAlignment = Alignment.CenterVertically) {
                 TextPill("Options", Icons.Filled.Menu, requester("pill:options"), { lastFocus = "pill:options" }, downTo = requester(selected)) {
-                    game?.let { state.menuFor = it } ?: vm.navigate(Screen.Library(Category.GAME))
+                    game?.let { state.menuFor = it } ?: vm.navigate(Screen.Library(tab))
                 }
                 Spacer(Modifier.width(14.u))
                 PillIcon(Icons.Filled.Settings, requester("pill:settings"), { lastFocus = "pill:settings" }, downTo = requester(selected)) { vm.navigate(Screen.Settings) }
@@ -269,6 +292,7 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
                             onFocused = { selectedKey = k; lastFocus = k },
                             onClick = { if (k == selected) activate(k) else { selectedKey = k; lastFocus = k } },
                             onOptions = { games.firstOrNull { it.id == k }?.let { state.menuFor = it } },
+                            media = tab == Category.MEDIA,
                         )
                     }
                 }
@@ -291,12 +315,13 @@ fun ShowcaseHome(vm: LauncherViewModel, data: LauncherData) {
             profileMenuAlignment = Alignment.TopStart,
             profileMenuOffset = 50.u to 140.u + stageTop,
         )
+        if (musicOpen) NowPlayingPanel(vm) { musicOpen = false; refocus() }
     }
 }
 
 /** The game's title picture, or its name in big bold letters when it has none. */
 @Composable
-private fun TitleLogo(game: GameEntry?, key: String) {
+private fun TitleLogo(game: GameEntry?, key: String, tab: Category) {
     val title = game?.titlePath
     if (title != null) {
         AsyncImage(
@@ -306,7 +331,8 @@ private fun TitleLogo(game: GameEntry?, key: String) {
             modifier = Modifier.size(1150.u, 300.u),
         )
     } else {
-        val text = game?.name ?: if (key == ADD) "Add a Game" else "All Games"
+        val media = tab == Category.MEDIA
+        val text = game?.name ?: if (key == ADD) (if (media) "Add Media" else "Add a Game") else (if (media) "All Media" else "All Games")
         val own = com.hrslauncher.ui.components.rememberCustomFont(game?.titleFont)
         Text(
             if (own != null) text else text.uppercase(),
@@ -405,6 +431,32 @@ private fun TextPill(label: String, icon: ImageVector, requester: FocusRequester
     }
 }
 
+/** A Games / Media tab: white when it's the one showing. */
+@Composable
+private fun TabChip(label: String, active: Boolean, requester: FocusRequester, onFocused: () -> Unit, downTo: FocusRequester, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val ring by animateFocus(focused)
+    val shape = RoundedCornerShape(14.u)
+    Box(
+        Modifier
+            .height(56.u)
+            .focusRequester(requester)
+            .focusProperties { down = downTo }
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .focusSound()
+            .focusRing(ring, shape, 3.u, 8.u)
+            .clip(shape)
+            .background(if (active) Color.White.copy(alpha = 0.92f) else Color(0xCC121216))
+            .border(2.u, Color.White.copy(alpha = 0.12f), shape)
+            .nintendoClickable(src, onClick)
+            .padding(horizontal = 24.u),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = psStyle(24, FontWeight.SemiBold, if (active) Color(0xFF121216) else Color.White).copy(fontFamily = com.hrslauncher.ui.components.BarlowFont))
+    }
+}
+
 /** One box-art tile. The selected one is taller and outlined in white. */
 @Composable
 private fun BoxArt(
@@ -420,6 +472,7 @@ private fun BoxArt(
     onFocused: () -> Unit,
     onClick: () -> Unit,
     onOptions: () -> Unit,
+    media: Boolean = false,
 ) {
     val src = remember { MutableInteractionSource() }
     val w by animateDpAsState(if (selected) SEL_W.u else TILE_W.u, tween(200), label = "w")
@@ -471,7 +524,7 @@ private fun BoxArt(
             ) {
                 Icon(if (special == ADD) Icons.Filled.Add else Icons.Filled.Apps, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(56.u))
                 Spacer(Modifier.height(10.u))
-                Text(if (special == ADD) "Add Game" else "All Games", style = psStyle(24, FontWeight.SemiBold, Color.White).copy(fontFamily = com.hrslauncher.ui.components.BarlowFont))
+                Text(if (special == ADD) (if (media) "Add Media" else "Add Game") else (if (media) "All Media" else "All Games"), style = psStyle(24, FontWeight.SemiBold, Color.White).copy(fontFamily = com.hrslauncher.ui.components.BarlowFont))
             }
         }
     }
